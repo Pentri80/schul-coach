@@ -49,7 +49,7 @@ async function pull(force){const r=await api({a:"get",kid:cur});const d=r.data;i
 let tm;function save(){S.ts=Date.now();try{S.cal=buildCal()}catch(e){}sy("…");clearTimeout(tm);tm=setTimeout(async()=>{try{await api({a:"put",kid:cur,data:S});sy("✓ gespeichert")}catch(e){sy("⚠ nicht gespeichert")}},700)}
 async function boot(){err="";if(!code){U=null;render();return}
   try{U=await api({a:"me"});try{const r=await api({a:"get",kid:"_family"});if(r.data)F=Object.assign(defF(),r.data)}catch(e){}cur=ls("sc_cur");if(!U.kids.includes(cur))cur=U.kids[0]||"";S=blank();if(cur){await pull(true);S.ex.forEach(e=>{if(!e.created)e.created=today()})}}
-  catch(e){U=null;err=e.message==="auth"?"Code nicht erkannt.":"Keine Verbindung.";if(e.message==="auth"){code="";lsSet("sc_code","")}}
+  catch(e){U=null;err=e.message==="auth"?"Code nicht erkannt.":"Keine Verbindung ("+e.message+").";if(e.message==="auth"){code="";lsSet("sc_code","")}}
   render()}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&U&&cur)pull(false).then(c=>{if(c)render()}).catch(()=>{})});
 
