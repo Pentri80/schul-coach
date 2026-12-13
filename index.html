@@ -33,7 +33,7 @@ nav{overflow-x:auto}
 <script>
 const API="https://schulcoach-api.joerg-reissig.workers.dev";
 const DAYS=["Mo","Di","Mi","Do","Fr"],DN=["So","Mo","Di","Mi","Do","Fr","Sa"];
-const blank=()=>({plan:{Mo:"",Di:"",Mi:"",Do:"",Fr:""},hw:[],ex:[],act:[],voc:[],stoff:[],arb:[],profil:null,abf:[],abLog:{},ts:0});
+const blank=()=>({plan:{Mo:"",Di:"",Mi:"",Do:"",Fr:""},hw:[],ex:[],act:[],voc:[],stoff:[],arb:[],profil:null,abf:[],abLog:{},vlog:{},ts:0});
 const ls=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let U=null,cur="",S=blank(),tab="heute",status="",code=ls("sc_code"),err="";
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -492,7 +492,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="13.12.2026 · b";
+const VER="13.12.2026 · c";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
@@ -500,6 +500,24 @@ let vdir=ls("sc_vdir")||"ed";
 function vMg(){S.voc.forEach(v=>{if(!v.fa)v.fa="Englisch";vMig(v);if(v.d===undefined){if((v.k||0)>=6){v.k=6;v.d=addV(30)}else v.d=(v.k||0)>0?today():""}v.ok=(v.k||0)>=VMAX})}
 const vWhen=l=>{const d=l.filter(v=>!v.ok&&v.d&&v.d>today()).map(v=>diff(v.d));if(!d.length)return"";const n=Math.min(...d);return n===1?"morgen":"in "+n+" Tagen"};
 const vLbl=v=>v.ok?"gelernt":vDue(v)?"fällig":"in "+diff(v.d)+" T.";
+const MON=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+let vsm=0,vsd="";
+const fmtT=s=>s<60?(s||0)+" s":Math.round(s/60)+" min";
+function vLog(v,ok){const d=today(),L=(S.vlog=S.vlog||{}),e=L[d]=L[d]||{s:0,n:0,g:0,m:0,f:{},u:{}};const dt=Math.round(Math.min(60,(Date.now()-(vq.t0||Date.now()))/1000)),f=v.fa||"Englisch",x=e.f[f]=e.f[f]||{s:0,n:0,g:0,m:0};e.s+=dt;e.n++;x.s+=dt;x.n++;if(ok){e.g++;x.g++}else{e.m++;x.m++}const uk=f+" | "+v.u;e.u[uk]=(e.u[uk]||0)+1}
+function vStat(m){const L=S.vlog||{},t=today(),b=new Date();b.setDate(1);b.setMonth(b.getMonth()+vsm);const y=b.getFullYear(),mo=b.getMonth(),nd=new Date(y,mo+1,0).getDate(),off=(b.getDay()+6)%7;
+  const key=d=>y+"-"+String(mo+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+  const wk=(()=>{let s=0,n=0;for(let i=0;i<7;i++){const e=L[addD(t,-i)];if(e){s+=e.s;n++}}return[s,n]})();
+  const ms=Object.keys(L).filter(k=>k.startsWith(y+"-"+String(mo+1).padStart(2,"0"))).reduce((a,k)=>a+L[k].s,0);
+  const cells=[];for(let i=0;i<off;i++)cells.push(el("div",{}));
+  for(let d=1;d<=nd;d++){const k=key(d),e=L[k],mn=e?e.s/60:0,a=!e?0:mn<5?22:mn<10?45:mn<20?70:90;
+    cells.push(el("button",{style:"font:inherit;font-size:13px;min-height:38px;border-radius:10px;border:"+(k===t?"2px solid var(--ac)":(k===vsd?"2px solid var(--tx)":"1px solid var(--bd)"))+";color:var(--tx);cursor:pointer;background:"+(e?"color-mix(in srgb,var(--ac) "+a+"%,transparent)":"var(--bg)"),onclick:()=>{vsd=k;render()}},String(d)))}
+  const sd=vsd||t,e=L[sd],dd=new Date(sd+"T00:00");
+  const det=el("div",{style:"margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)"},el("div",{style:"font-weight:800"},["So","Mo","Di","Mi","Do","Fr","Sa"][dd.getDay()]+", "+dd.getDate()+"."+(dd.getMonth()+1)+"."),
+    e?[el("div",{class:"mu",style:"margin:2px 0 6px"},fmtT(e.s)+" aktiv · "+e.n+" Karten · "+e.g+" gewusst · "+e.m+" nochmal"),...Object.keys(e.f).map(f=>el("div",{style:"font-size:14px"},f+": "+fmtT(e.f[f].s)+", "+e.f[f].n+" Karten")),...Object.keys(e.u||{}).map(u=>el("div",{class:"mu"},u.replace(" | "," · ")+": "+e.u[u]+" Karten"))]:el("div",{class:"mu"},"Nichts geübt."));
+  m.append(el("div",{class:"card",style:"padding:12px 14px;margin:8px 0"},el("div",{style:"font-weight:800;font-size:17px"},"Übungs-Verlauf"),
+    el("div",{class:"mu",style:"margin:2px 0 8px"},"Heute "+fmtT((L[t]||{}).s||0)+" · letzte 7 Tage "+fmtT(wk[0])+" an "+wk[1]+" Tagen"),
+    el("div",{style:"display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"},el("button",{class:"x",style:"font-size:18px;padding:4px 12px",onclick:()=>{vsm--;render()}},"‹"),el("div",{style:"font-weight:700"},MON[mo]+" "+y+" · "+fmtT(ms)),el("button",{class:"x",style:"font-size:18px;padding:4px 12px",onclick:()=>{if(vsm<0){vsm++;render()}}},"›")),
+    el("div",{style:"display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center"},["Mo","Di","Mi","Do","Fr","Sa","So"].map(x=>el("div",{class:"mu",style:"font-size:12px"},x)),cells),det))}
 function vVoc(m){
   if(vq)return vTrain(m);
   vfa=lf;
@@ -523,21 +541,22 @@ function vVoc(m){
     m.append(el("div",{class:"card",style:"padding:10px 14px;margin:8px 0"},urn===key?el("div",{},(()=>{const i=el("input",{value:un});return[i,el("button",{class:"b",onclick:()=>{const n=i.value.trim();if(!n)return;S.voc.forEach(v=>{if(vfm(v)&&v.u===un)v.u=n});urn=null;save();render()}},"Speichern"),el("button",{class:"b s",onclick:()=>{urn=null;render()}},"Abbrechen")]})()):el("div",{style:"display:flex;align-items:center;gap:8px"},el("div",{style:"flex:1;font-size:17px;font-weight:800"},un,el("span",{class:"mu",style:"font-weight:600;margin-left:8px"},l.filter(v=>v.ok).length+"/"+l.length+" gelernt")),el("button",{class:"x",style:"padding:2px 8px",title:"Seiten ergänzen",onclick:()=>{vlu[vfa]=un;scrollTo(0,0);render()}},"＋"),el("button",{class:"x",style:"padding:2px 8px",onclick:()=>{urn=key;render()}},"✎"),el("button",{class:"x",style:"padding:2px 8px",onclick:()=>{if(cf("Ganzen Wortschatz „"+un+"“ mit "+l.length+" Vokabeln löschen?")){S.voc=S.voc.filter(v=>!(vfm(v)&&v.u===un));save();render()}}},"🗑")),bar(p),
       el("div",{style:"display:flex;gap:8px;align-items:center"},du.length?el("button",{class:"b",style:"flex:1;width:auto;margin:0;min-height:36px;font-size:14px",onclick:()=>{vStart(du)}},"Fällig ("+du.length+")"):el("div",{class:"mu",style:"flex:1"},op.length?"Nichts fällig"+(vWhen(op)?", nächste "+vWhen(op):""):"Alles gelernt"),op.length&&!du.length?el("button",{class:"b s",style:"flex:1;width:auto;margin:0;min-height:36px;font-size:14px",onclick:()=>{vStart(op,true)}},"Frei üben"):"",el("button",{class:"b s",style:"flex:1;width:auto;margin:0;min-height:36px;font-size:14px",onclick:()=>{vo[key]=!vo[key];render()}},isO?"Ausblenden":"Alle zeigen")),
       isO?el("div",{style:"margin-top:6px"},l.map(v=>ved===v?vEdit(v):el("div",{class:"item"},el("div",{class:"t"},(v.w?"↳ ":"")+vFull(v)+" – "+v.b),el("span",{class:"mu"},vLbl(v)),el("button",{class:"x",onclick:()=>{ved=v;render()}},"✎"),el("button",{class:"x",onclick:()=>{if(cf()){S.voc=S.voc.filter(z=>z!==v);save();render()}}},"×")))):""))});
+  vStat(m);
 }
 function vEdit(v){const lat=v.fa!=="Englisch",a=el("input",{value:v.a}),x=el("input",{value:vXs(v),placeholder:"Weitere Formen, mit Komma"}),g=el("select",{},["","m","f","n"].map(t=>el("option",{value:t},t||"Genus –"))),z=el("input",{value:v.z||"",placeholder:"Zusatz, z. B. m. Inf."}),b=el("input",{value:v.b});g.value=v.g||"";
   return el("div",{class:"card",style:"margin:6px 0"},a,lat?[x,g,z]:"",b,el("button",{class:"b",onclick:()=>{if(!a.value.trim()||!b.value.trim())return;v.a=a.value.trim();v.b=b.value.trim();if(lat){v.x=x.value.split(",").map(t=>t.trim()).filter(Boolean);v.g=g.value;v.z=z.value.trim()}ved=null;save();render()}},"Speichern"),el("button",{class:"b s",onclick:()=>{ved=null;render()}},"Abbrechen"))}
-function vStart(a,free){const l=free?a.filter(v=>!v.ok):a.filter(vDue);vq={src:a,list:l.slice().sort(()=>Math.random()-.5),next:[],show:false,n:l.length,r:1,g:0,m:0,free:!!free,w:new Set(),dm:new Map(),dir:/latein/i.test(vfa)?"ed":vdir};render()}
+function vStart(a,free){const l=free?a.filter(v=>!v.ok):a.filter(vDue);vq={src:a,list:l.slice().sort(()=>Math.random()-.5),next:[],show:false,n:l.length,r:1,g:0,m:0,free:!!free,w:new Set(),dm:new Map(),dir:/latein/i.test(vfa)?"ed":vdir,t0:Date.now()};render()}
 function vTrain(m){const v=vq.list[0];
   if(!v){const rest=vq.next.length;
-    return m.append(el("div",{class:"card"},el("h2",{},"Runde "+vq.r+" fertig"),el("div",{style:"font-size:18px;font-weight:800"},vq.g+" gewusst · "+vq.m+" nochmal"),el("div",{class:"mu",style:"margin:6px 0"},rest?"Noch "+rest+" Vokabeln, die heute noch einmal richtig sitzen müssen.":(vq.free?"Fertig.":"Für heute geschafft. Die nächsten Wiederholungen sind eingeplant.")),rest?el("button",{class:"b",onclick:()=>{vq.list=vq.next.sort(()=>Math.random()-.5);vq.next=[];vq.n=vq.list.length;vq.r++;vq.g=0;vq.m=0;vq.show=false;render()}},"Nächste Runde ("+rest+")"):"",el("button",{class:"b s",onclick:()=>{vq=null;render()}},"Beenden")))}
+    return m.append(el("div",{class:"card"},el("h2",{},"Runde "+vq.r+" fertig"),el("div",{style:"font-size:18px;font-weight:800"},vq.g+" gewusst · "+vq.m+" nochmal"),el("div",{class:"mu",style:"margin:6px 0"},rest?"Noch "+rest+" Vokabeln, die heute noch einmal richtig sitzen müssen.":(vq.free?"Fertig.":"Für heute geschafft. Die nächsten Wiederholungen sind eingeplant.")),rest?el("button",{class:"b",onclick:()=>{vq.list=vq.next.sort(()=>Math.random()-.5);vq.next=[];vq.n=vq.list.length;vq.r++;vq.g=0;vq.m=0;vq.show=false;vq.t0=Date.now();render()}},"Nächste Runde ("+rest+")"):"",el("button",{class:"b s",onclick:()=>{vq=null;render()}},"Beenden")))}
   let dr=vq.dir;if(dr==="both"){if(!vq.dm.has(v))vq.dm.set(v,Math.random()<.5?"ed":"de");dr=vq.dm.get(v)}
   const ed=dr==="ed",fr=ed?v.a:v.b,bk=ed?v.b:v.a,k=v.k||0;
   const n=(v.x||[]).length,t=["Bedeutung"];if(n)t.push(n+(n>1?" weitere Formen":" weitere Form"));if(v.g)t.push("Genus");
-  const nx=()=>{vq.list.shift();vq.show=false;vq.dm.delete(v);save();render()};
+  const nx=()=>{vq.list.shift();vq.show=false;vq.dm.delete(v);vq.t0=Date.now();save();render()};
   const stg=(k===0?"Neu · erstes Lernen":k<6?"Wiederholung "+k+" von 5":"Langzeitkontrolle")+(vq.free?" · freies Üben":"");
   m.append(el("div",{class:"card"},el("h2",{},"Runde "+vq.r+" · Karte "+(vq.n-vq.list.length+1)+" von "+vq.n),el("div",{class:"mu"},stg),el("div",{style:"font-size:22px;margin:8px 0"},(ed&&v.w?"↳ ":"")+fr),ed&&!vq.show&&t.length>1?el("div",{class:"mu",style:"margin-bottom:6px"},"Zu wissen: "+t.join(" · ")):"",
     vq.show?el("div",{style:"margin-bottom:6px"},el("div",{style:"font-size:20px"},bk),n?el("div",{class:"inf"},"Formen: "+vXs(v)):"",v.g?el("div",{class:"inf"},"Genus: "+GN[v.g]+" ("+v.g+")"):"",v.z?el("div",{class:"inf"},"Zusatz: "+v.z):""):el("button",{class:"b s",onclick:()=>{vq.show=true;render()}},"Lösung zeigen"),
-    vq.show?el("div",{},el("button",{class:"b",onclick:()=>{if(!vq.free){if(vq.w.has(v)){vq.w.delete(v);if((v.k||0)<1)v.k=1;v.d=addV(1)}else{v.k=(v.k||0)+1;v.d=v.k>=VMAX?"":addV(VINT[v.k])}v.ok=(v.k||0)>=VMAX}vq.g++;nx()}},n||v.g?"Alles gewusst":"Gewusst"),el("button",{class:"b s",onclick:()=>{if(!vq.free){v.k=Math.min(v.k||0,1);v.d=today();v.ok=false;vq.w.add(v)}vq.m++;vq.next.push(v);nx()}},"Nochmal")):"",
+    vq.show?el("div",{},el("button",{class:"b",onclick:()=>{if(!vq.free){if(vq.w.has(v)){vq.w.delete(v);if((v.k||0)<1)v.k=1;v.d=addV(1)}else{v.k=(v.k||0)+1;v.d=v.k>=VMAX?"":addV(VINT[v.k])}v.ok=(v.k||0)>=VMAX}vLog(v,true);vq.g++;nx()}},n||v.g?"Alles gewusst":"Gewusst"),el("button",{class:"b s",onclick:()=>{if(!vq.free){v.k=Math.min(v.k||0,1);v.d=today();v.ok=false;vq.w.add(v)}vLog(v,false);vq.m++;vq.next.push(v);nx()}},"Nochmal")):"",
     el("button",{class:"b s",onclick:()=>{vq=null;render()}},"Beenden")))}
 function applyTheme(){const r=document.documentElement;if(theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",theme)}
 function vMehr(m){
