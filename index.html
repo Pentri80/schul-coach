@@ -79,6 +79,7 @@ function vHeute(m){
   if(nx)m.append(el("div",{class:"card"},el("h2",{style:"color:var(--ac)"},"Jetzt dran"),el("div",{style:"font-size:20px;font-weight:800"},nx.label+" · "+nx.min+" Min."),ac1?el("div",{class:"mu"},"Danach "+ac1.name+" "+ac1.von+"–"+ac1.bis):""));
   const tl=todayLoad();
   if(tl.length){const tot=tl.reduce((a,x)=>a+x.min,0),wr=tot>+F.budget.warn;m.append(el("div",{class:"card"},el("h2",{},"Prüfungsvorbereitung heute"),tl.map(x=>el("div",{class:"item"},el("input",{type:"checkbox",checked:x.done,onchange:()=>toggleL(x)}),el("div",{class:x.done?"t ok":"t",style:x.done?"text-decoration:line-through":""},x.label),el("span",{class:"mu"},x.min+" Min."))),el("div",{class:wr?"wa":"mu"},"Gesamt "+tot+" Min."+(wr?" – mehr als geplant, bitte heute anfangen!":""))))}
+  m.append(vRingCard());
   const miss=exPast().filter(e=>!e.skip&&!arbFor(e));
   if(miss.length)m.append(el("div",{class:"card",style:"border:1.5px solid var(--wa)"},el("h2",{},"Arbeit noch nicht eingescannt"),el("div",{class:"mu"},"Sobald die korrigierte Arbeit zurück ist: einscannen. Daraus entsteht dein Merkzettel."),miss.map(e=>el("div",{style:"padding:8px 0;border-top:1px solid var(--bd);margin-top:8px"},el("b",{},e.fach+" · "+(e.art==="kn"?"kl. Nachweis":"Schulaufgabe")),el("div",{class:"mu"},fd(e.datum)),el("div",{style:"display:flex;gap:8px;margin-top:6px"},el("button",{class:"b",style:"flex:1;width:auto;margin:0;min-height:38px;font-size:14px",onclick:()=>goArb(e.fach,e)},"Jetzt einscannen"),el("button",{class:"b s",style:"flex:1;width:auto;margin:0;min-height:38px;font-size:14px",onclick:()=>{if(cf("Für diese Prüfung keine Arbeit einscannen?")){e.skip=true;save();render()}}},"Nicht nötig"))))));
   const nach=(S.arb||[]).filter(a=>!aDone(a)&&diff(a.datum)>=-60);
@@ -506,7 +507,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="14.12.2026 · d";
+const VER="14.12.2026 · e";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
@@ -514,10 +515,20 @@ let vdir=ls("sc_vdir")||"ed";
 function vMg(){S.voc.forEach(v=>{if(!v.fa)v.fa="Englisch";vMig(v);if(v.d===undefined){if((v.k||0)>=6){v.k=6;v.d=addV(30)}else v.d=(v.k||0)>0?today():""}v.ok=(v.k||0)>=VMAX})}
 const vWhen=l=>{const d=l.filter(v=>!v.ok&&v.d&&v.d>today()).map(v=>diff(v.d));if(!d.length)return"";const n=Math.min(...d);return n===1?"morgen":"in "+n+" Tagen"};
 const vLbl=v=>v.ok?"gelernt":vDue(v)?"fällig":"in "+diff(v.d)+" T.";
+const RC=["#e5484d","#30a46c","#3b82f6","#f5a524","#8e4ec6","#12a594"],VGOAL=900;
+const vFachs=()=>[...new Set(S.voc.map(v=>v.fa||"Englisch"))].sort();
+function vRingData(day){const t=today(),e=(S.vlog||{})[day]||{f:{}};return vFachs().map((f,i)=>{const x=e.f[f]||{s:0,n:0,g:0,m:0},due=day===t?S.voc.filter(v=>(v.fa||"Englisch")===f&&vDue(v)).length:0,r=Math.min(1,x.s/VGOAL);let full=r>=1,ratio=r,idle=false;
+  if(day===t){const tot=x.g+due;if(x.g>0&&!due)full=true;idle=!x.n&&!due;ratio=full||idle?1:Math.max(r,tot?x.g/tot:0)}else{if(x.c)full=true;ratio=full?1:r}
+  return{f,c:RC[i%RC.length],ratio,full,due,s:x.s||0,n:x.n||0,idle}})}
+function ringSvg(d,size){const sw=size>120?13:9,gp=3;let h='<svg viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" style="flex:none">';d.forEach((x,k)=>{const r=size/2-sw/2-2-k*(sw+gp),C=2*Math.PI*r,c=size/2;if(r<=sw)return;h+='<circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="none" stroke="'+x.c+'" stroke-opacity=".2" stroke-width="'+sw+'"/>';if(x.ratio>0)h+='<circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="none" stroke="'+x.c+'" stroke-opacity="'+(x.idle?".45":"1")+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-dasharray="'+(C*Math.min(x.ratio,1))+' '+C+'" transform="rotate(-90 '+c+' '+c+')"/>'});return h+'</svg>'}
+function ringBox(d,size,go){const w=el("div",{style:"display:flex;gap:14px;align-items:center"}),sv=el("div",{style:"flex:none"});sv.innerHTML=ringSvg(d,size);
+  w.append(sv,el("div",{style:"flex:1;min-width:0"},d.map(x=>el(go?"button":"div",{style:"display:block;width:100%;text-align:left;font:inherit;color:var(--tx);background:none;border:0;padding:5px 0;"+(go?"cursor:pointer":""),onclick:go?()=>go(x.f):null},el("div",{style:"display:flex;align-items:center;gap:8px"},el("span",{style:"width:12px;height:12px;border-radius:6px;flex:none;background:"+x.c}),el("b",{},x.f)),el("div",{style:"margin-left:20px;font-size:13px;color:"+(x.full?"var(--ok);font-weight:700":"var(--mu)")},x.full?"✓ geschafft · "+fmtT(x.s):x.idle?"heute nichts fällig":fmtT(x.s)+" von 15 min"+(x.due?" · "+x.due+" fällig":""))))));return w}
+function vRingCard(){if(!S.voc.length)return"";const d=vRingData(today());
+  return el("div",{class:"card"},el("h2",{},"Vokabeln heute"),ringBox(d,140,f=>{lf=f;lsub="voc";tab="lern";ln=null;vq=null;render()}),el("div",{class:"mu",style:"margin-top:8px"},"Ein Ring ist voll, wenn du 15 Min. geübt hast oder alles Fällige geschafft ist."))}
 const MON=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 let vsm=0,vsd="";
 const fmtT=s=>s<60?(s||0)+" s":Math.round(s/60)+" min";
-function vLog(v,ok){const d=today(),L=(S.vlog=S.vlog||{}),e=L[d]=L[d]||{s:0,n:0,g:0,m:0,f:{},u:{}};const dt=Math.round(Math.min(60,(Date.now()-(vq.t0||Date.now()))/1000)),f=v.fa||"Englisch",x=e.f[f]=e.f[f]||{s:0,n:0,g:0,m:0};e.s+=dt;e.n++;x.s+=dt;x.n++;if(ok){e.g++;x.g++}else{e.m++;x.m++}const uk=f+" | "+v.u;e.u[uk]=(e.u[uk]||0)+1}
+function vLog(v,ok){const d=today(),L=(S.vlog=S.vlog||{}),e=L[d]=L[d]||{s:0,n:0,g:0,m:0,f:{},u:{}};const dt=Math.round(Math.min(60,(Date.now()-(vq.t0||Date.now()))/1000)),f=v.fa||"Englisch",x=e.f[f]=e.f[f]||{s:0,n:0,g:0,m:0};e.s+=dt;e.n++;x.s+=dt;x.n++;if(ok){e.g++;x.g++}else{e.m++;x.m++}const uk=f+" | "+v.u;e.u[uk]=(e.u[uk]||0)+1;if(!S.voc.some(z=>(z.fa||"Englisch")===f&&vDue(z)))x.c=1}
 function vStat(m){const L=S.vlog||{},t=today(),b=new Date();b.setDate(1);b.setMonth(b.getMonth()+vsm);const y=b.getFullYear(),mo=b.getMonth(),nd=new Date(y,mo+1,0).getDate(),off=(b.getDay()+6)%7;
   const key=d=>y+"-"+String(mo+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
   const wk=(()=>{let s=0,n=0;for(let i=0;i<7;i++){const e=L[addD(t,-i)];if(e){s+=e.s;n++}}return[s,n]})();
@@ -526,8 +537,8 @@ function vStat(m){const L=S.vlog||{},t=today(),b=new Date();b.setDate(1);b.setMo
   for(let d=1;d<=nd;d++){const k=key(d),e=L[k],mn=e?e.s/60:0,a=!e?0:mn<5?22:mn<10?45:mn<20?70:90;
     cells.push(el("button",{style:"font:inherit;font-size:13px;min-height:38px;border-radius:10px;border:"+(k===t?"2px solid var(--ac)":(k===vsd?"2px solid var(--tx)":"1px solid var(--bd)"))+";color:var(--tx);cursor:pointer;background:"+(e?"color-mix(in srgb,var(--ac) "+a+"%,transparent)":"var(--bg)"),onclick:()=>{vsd=k;render()}},String(d)))}
   const sd=vsd||t,e=L[sd],dd=new Date(sd+"T00:00");
-  const det=el("div",{style:"margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)"},el("div",{style:"font-weight:800"},["So","Mo","Di","Mi","Do","Fr","Sa"][dd.getDay()]+", "+dd.getDate()+"."+(dd.getMonth()+1)+"."),
-    e?[el("div",{class:"mu",style:"margin:2px 0 6px"},fmtT(e.s)+" aktiv · "+e.n+" Karten · "+e.g+" gewusst · "+e.m+" nochmal"),...Object.keys(e.f).map(f=>el("div",{style:"font-size:14px"},f+": "+fmtT(e.f[f].s)+", "+e.f[f].n+" Karten")),...Object.keys(e.u||{}).map(u=>el("div",{class:"mu"},u.replace(" | "," · ")+": "+e.u[u]+" Karten"))]:el("div",{class:"mu"},"Nichts geübt."));
+  const det=el("div",{style:"margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)"},el("div",{style:"font-weight:800;margin-bottom:6px"},["So","Mo","Di","Mi","Do","Fr","Sa"][dd.getDay()]+", "+dd.getDate()+"."+(dd.getMonth()+1)+"."),
+    vFachs().length?ringBox(vRingData(sd),110,null):"",e?[el("div",{class:"mu",style:"margin:8px 0 6px"},fmtT(e.s)+" aktiv · "+e.n+" Karten · "+e.g+" gewusst · "+e.m+" nochmal"),...Object.keys(e.f).map(f=>el("div",{style:"font-size:14px"},f+": "+fmtT(e.f[f].s)+", "+e.f[f].n+" Karten")),...Object.keys(e.u||{}).map(u=>el("div",{class:"mu"},u.replace(" | "," · ")+": "+e.u[u]+" Karten"))]:el("div",{class:"mu"},"Nichts geübt."));
   m.append(el("div",{class:"card",style:"padding:12px 14px;margin:8px 0"},el("div",{style:"font-weight:800;font-size:17px"},"Übungs-Verlauf"),
     el("div",{class:"mu",style:"margin:2px 0 8px"},"Heute "+fmtT((L[t]||{}).s||0)+" · letzte 7 Tage "+fmtT(wk[0])+" an "+wk[1]+" Tagen"),
     el("div",{style:"display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"},el("button",{class:"x",style:"font-size:18px;padding:4px 12px",onclick:()=>{vsm--;render()}},"‹"),el("div",{style:"font-weight:700"},MON[mo]+" "+y+" · "+fmtT(ms)),el("button",{class:"x",style:"font-size:18px;padding:4px 12px",onclick:()=>{if(vsm<0){vsm++;render()}}},"›")),
