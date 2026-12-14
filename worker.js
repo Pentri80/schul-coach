@@ -23,7 +23,89 @@ function ics(kid, list) {
   return L.join("\r\n") + "\r\n";
 }
 
+
+// ---------- Web Push (RFC 8030 / 8291 / 8292) ----------
+const te = s => new TextEncoder().encode(s);
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+async function hkdf(salt, ikm, info, len) {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name: "HKDF", hash: "SHA-256", salt, info}, k, len * 8));
+}
+async function vapidAuth(env, endpoint) {
+  const jwk = JSON.parse(env.VAPID_JWK);
+  const key = await crypto.subtle.importKey("jwk", jwk, {name: "ECDSA", namedCurve: "P-256"}, false, ["sign"]);
+  const enc = o => b64u(te(JSON.stringify(o)));
+  const head = enc({typ: "JWT", alg: "ES256"}), body = enc({aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.VAPID_SUB || "mailto:admin@example.com"});
+  const sig = await crypto.subtle.sign({name: "ECDSA", hash: "SHA-256"}, key, te(head + "." + body));
+  return "vapid t=" + head + "." + body + "." + b64u(sig) + ", k=" + b64u(cat(new Uint8Array([4]), unb64u(jwk.x), unb64u(jwk.y)));
+}
+async function encryptPush(sub, payload) {
+  const ua = unb64u(sub.keys.p256dh), auth = unb64u(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({name: "ECDH", namedCurve: "P-256"}, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", ua, {name: "ECDH", namedCurve: "P-256"}, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({name: "ECDH", public: uaKey}, eph.privateKey, 256));
+  const prk = await hkdf(auth, ecdh, cat(te("WebPush: info\0"), ua, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, prk, te("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, prk, te("Content-Encoding: nonce\0"), 12);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv: nonce}, await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]), cat(te(payload), new Uint8Array([2]))));
+  return cat(salt, new Uint8Array([0, 0, 16, 0, asPub.length]), asPub, ct);
+}
+async function sendPush(env, sub, obj) {
+  const r = await fetch(sub.endpoint, {method: "POST", headers: {Authorization: await vapidAuth(env, sub.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "43200", Urgency: "normal"}, body: await encryptPush(sub, JSON.stringify(obj))});
+  return r.status;
+}
+const berlin = () => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false}).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return {day: p.year + "-" + p.month + "-" + p.day, min: (+p.hour % 24) * 60 + +p.minute};
+};
+async function kidInfo(env, kid, day) {
+  const v = await env.DATA.get("d:" + kid), d = v ? JSON.parse(v) : {};
+  const due = (d.voc || []).filter(x => (x.k || 0) < 7 && (!x.d || x.d <= day)).length;
+  const sec = ((d.vlog || {})[day] || {}).s || 0;
+  return {kid, due, sec};
+}
+async function pushText(env, u, kids, day) {
+  const arr = await Promise.all((u.r === "p" ? kids : [u.n]).map(k => kidInfo(env, k, day)));
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const tot = arr.reduce((n, x) => n + x.due, 0);
+  if (u.r === "p") return {tot, text: arr.filter(x => x.due > 0).map(x => cap(x.kid) + ": " + x.due + " fällig" + (x.sec ? " (" + Math.round(x.sec / 60) + " Min. geübt)" : "")).join(" · ")};
+  const x = arr[0];
+  return {tot, text: x.due + (x.due === 1 ? " Vokabel" : " Vokabeln") + " fällig" + (x.sec ? " · heute " + Math.round(x.sec / 60) + " Min. geübt" : "") + ". Los geht's!"};
+}
+async function deliver(env, u, cfg, obj) {
+  const out = [], keep = [];
+  for (const sub of cfg.subs || []) {
+    let st = 0;
+    try { st = await sendPush(env, sub, obj); } catch (e) { st = -1; }
+    out.push(st);
+    if (st !== 404 && st !== 410) keep.push(sub);
+  }
+  if (keep.length !== (cfg.subs || []).length) { cfg.subs = keep; if (!keep.length) cfg.on = false; await env.DATA.put("p:" + u.n, JSON.stringify(cfg)); }
+  return out;
+}
+const parseUsers = env => (env.USERS || "").split(",").map(s => s.trim().split("|").map(x => x.trim())).filter(a => a.length === 3).map(([n, r, c]) => ({n: n.toLowerCase(), r, c}));
+async function runPush(env) {
+  if (!env.VAPID_JWK) return;
+  const users = parseUsers(env), kids = users.filter(x => x.r === "k").map(x => x.n), {day, min} = berlin();
+  for (const u of users) {
+    const v = await env.DATA.get("p:" + u.n); if (!v) continue;
+    const cfg = JSON.parse(v); if (!cfg.on || !(cfg.subs || []).length || cfg.last === day) continue;
+    const [h, m] = String(cfg.time || "17:00").split(":").map(Number), t = h * 60 + (m || 0);
+    if (min < t || min >= t + 15) continue;
+    const r = await pushText(env, u, kids, day);
+    if (!r.tot) continue;
+    cfg.last = day;
+    await env.DATA.put("p:" + u.n, JSON.stringify(cfg));
+    await deliver(env, u, cfg, {title: "Schul-Coach", body: r.text, n: r.tot, url: "./"});
+  }
+}
+
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(runPush(env)); },
   async fetch(req, env) {
     const h = {"Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST,OPTIONS"};
     const J = (o, s = 200) => new Response(JSON.stringify(o), {status: s, headers: {...h, "content-type": "application/json"}});
@@ -49,6 +131,31 @@ export default {
       if (!mine.includes(b.kid)) return J({e: "forbidden"}, 403);
       if (!env.CAL_SECRET) return J({e: "secret"}, 500);
       return J({url: new URL(req.url).origin + "/cal/" + b.kid + ".ics?t=" + await tok(env, b.kid)});
+    }
+    if (b.a === "pushsub" || b.a === "pushoff" || b.a === "pushcfg" || b.a === "pushtest") {
+      const key = "p:" + u.n, v = await env.DATA.get(key), cfg = v ? JSON.parse(v) : {on: false, time: "17:00", subs: []};
+      cfg.subs = cfg.subs || [];
+      if (b.a === "pushcfg") return J({on: !!cfg.on, time: cfg.time || "17:00", n: cfg.subs.length, ready: !!env.VAPID_JWK});
+      if (b.a === "pushsub") {
+        if (!env.VAPID_JWK) return J({e: "vapid"}, 500);
+        const sb = b.sub;
+        if (!sb || !sb.endpoint || !sb.keys || !sb.keys.p256dh || !sb.keys.auth || !/^https:\/\//.test(sb.endpoint)) return J({e: "bad"}, 400);
+        cfg.subs = cfg.subs.filter(x => x.endpoint !== sb.endpoint).concat([{endpoint: sb.endpoint, keys: {p256dh: sb.keys.p256dh, auth: sb.keys.auth}}]).slice(-5);
+        if (/^\d\d:\d\d$/.test(b.time || "")) cfg.time = b.time;
+        cfg.on = true;
+        await env.DATA.put(key, JSON.stringify(cfg));
+        return J({ok: 1});
+      }
+      if (b.a === "pushoff") {
+        cfg.subs = cfg.subs.filter(x => x.endpoint !== b.endpoint);
+        if (!cfg.subs.length) cfg.on = false;
+        await env.DATA.put(key, JSON.stringify(cfg));
+        return J({ok: 1});
+      }
+      if (!env.VAPID_JWK) return J({e: "vapid"}, 500);
+      const r = await pushText(env, u, kids, berlin().day);
+      const st = await deliver(env, u, cfg, {title: "Schul-Coach · Test", body: r.tot ? r.text : "So sieht die Erinnerung aus. Aktuell ist nichts fällig.", n: r.tot, url: "./"});
+      return J({ok: 1, status: st});
     }
     if (b.a === "get" || b.a === "put") {
       const fam = b.kid === "_family";
