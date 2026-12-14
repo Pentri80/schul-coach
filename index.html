@@ -125,8 +125,7 @@ function vKal(m){
   for(let i=-1;i<=10;i++)months.push(new Date(y0,m0+i,1));
   const chip=(bg,fg,l)=>el("span",{style:"display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;margin:2px 6px 2px 0;background:"+bg+";color:"+fg},l);
   m.append(el("div",{class:"card"},chip("rgba(46,158,79,.3)","var(--tx)","Ferien / frei"),chip("#C92A2A","#fff","Schulaufgabe"),chip("#E8A317","#1B1B1B","kl. Nachweis")));
-  const multi=U.role==="p"&&U.kids.length>1;if(U.role==="p")loadKids();
-  const KS=U.kids.map((k,i)=>({k,c:KC[i%KC.length],D:k===cur?S:KD[k]})).filter(x=>x.D);
+  const multi=false,KS=[{k:cur,c:KC[Math.max(0,U.kids.indexOf(cur))%KC.length],D:S}];
   const gf=KS.flatMap(x=>Object.keys(x.D.vlog||{})).sort()[0]||t;
   const dotEl=(x,ds)=>{const D=x.D,L=D.vlog||{};if(!D.voc.length||ds>t||ds<gf)return"";const lg=L[ds];const rd=vRingData(ds,D),full=rd.length&&rd.every(r=>r.full||r.idle);const bg=full?x.c:lg?x.c+"66":"transparent";return el("span",{style:"width:8px;height:8px;border-radius:4px;display:inline-block;box-sizing:border-box;border:1.5px solid "+x.c+";background:"+bg})};
   m.append(el("div",{class:"card",style:"padding:8px 14px"},el("div",{class:"mu"},"Vokabeln: Punkt gefüllt = Tagesziel geschafft, halb = teils geübt, leer = nicht geübt"),el("div",{style:"display:flex;gap:14px;margin-top:4px"},KS.map(x=>el("span",{style:"display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px"},el("span",{style:"width:10px;height:10px;border-radius:5px;background:"+x.c}),cap(x.k))))));
@@ -525,7 +524,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="14.12.2026 · f";
+const VER="14.12.2026 · g";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
