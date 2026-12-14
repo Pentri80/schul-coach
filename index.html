@@ -35,7 +35,7 @@ const API="https://schulcoach-api.joerg-reissig.workers.dev";
 const DAYS=["Mo","Di","Mi","Do","Fr"],DN=["So","Mo","Di","Mi","Do","Fr","Sa"];
 const blank=()=>({plan:{Mo:"",Di:"",Mi:"",Do:"",Fr:""},hw:[],ex:[],act:[],voc:[],stoff:[],arb:[],profil:null,abf:[],abLog:{},vlog:{},ts:0});
 const ls=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-let U=null,cur="",S=blank(),tab="heute",status="",code=ls("sc_code"),err="";
+let U=null,cur="",S=blank(),tab=(ls("sc_rt")||"heute"),status="",code=ls("sc_code"),err="";
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const today=()=>iso(new Date());
@@ -526,7 +526,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="14.12.2026 · k";
+const VER="14.12.2026 · l";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
@@ -608,10 +608,10 @@ function vMehr(m){
   const go=(t,l)=>el("button",{class:"b s",onclick:()=>nextTab(t)},l);
   m.append(el("div",{class:"card"},el("h2",{},"Bereiche"),go("plan","Stundenplan und Nachmittagstermine"),go("verl","Verlauf"),go("abo","Kalender-Abo (Erinnerungen)"),U.role==="p"?go("set","Einstellungen (Eltern)"):""));
   const th=(v,l)=>el("button",{class:theme===v?"b":"b s",onclick:()=>{theme=v;lsSet("sc_theme",v);applyTheme();render()}},l);
-  m.append(el("div",{class:"card"},el("h2",{},"Optionen"),lab("Design (gilt nur für dieses Gerät)"),th("light","Hell"),th("dark","Dunkel"),th("auto","Automatisch (wie das Gerät)")),el("button",{class:"b s",onclick:()=>{code="";lsSet("sc_code","");U=null;boot()}},"Abmelden"),el("div",{class:"mu",style:"text-align:center;margin:16px 0 6px"},"Version "+VER+(newV?" · neu verfügbar: "+newV:"")),el("button",{class:newV?"b":"b s",onclick:()=>{location.href=location.pathname+"?r="+Date.now()}},"Neu laden / auf Update prüfen"));
+  m.append(el("div",{class:"card"},el("h2",{},"Optionen"),lab("Design (gilt nur für dieses Gerät)"),th("light","Hell"),th("dark","Dunkel"),th("auto","Automatisch (wie das Gerät)")),el("button",{class:"b s",onclick:()=>{code="";lsSet("sc_code","");U=null;boot()}},"Abmelden"),el("div",{class:"mu",style:"text-align:center;margin:16px 0 6px"},"Version "+VER+(newV?" · neu verfügbar: "+newV:"")),el("button",{class:newV?"b":"b s",onclick:()=>{{lsSet("sc_rt",tab);location.href=location.pathname+"?r="+Date.now()}}},"Neu laden / auf Update prüfen"));
 }
 let newV="";
-async function chkV(){try{const r=await fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}),t=await r.text(),x=t.match(/const VER="([^"]*)"/);if(x&&x[1]!==VER){newV=x[1];const b=document.getElementById("nv");if(!b){const d=el("div",{id:"nv",style:"position:fixed;top:0;left:0;right:0;z-index:200;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--ac);color:#fff;font-weight:700;text-align:center;cursor:pointer",onclick:()=>{location.href=location.pathname+"?r="+Date.now()}},"Neue Version "+x[1]+" verfügbar · tippen zum Laden");document.body.append(d)}}}catch(e){}}
+async function chkV(){try{const r=await fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}),t=await r.text(),x=t.match(/const VER="([^"]*)"/);if(x&&x[1]!==VER){newV=x[1];const b=document.getElementById("nv");if(!b){const d=el("div",{id:"nv",style:"position:fixed;top:0;left:0;right:0;z-index:200;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--ac);color:#fff;font-weight:700;text-align:center;cursor:pointer",onclick:()=>{{lsSet("sc_rt",tab);location.href=location.pathname+"?r="+Date.now()}}},"Neue Version "+x[1]+" verfügbar · tippen zum Laden");document.body.append(d)}}}catch(e){}}
 applyTheme();
-boot();chkV();
+lsSet("sc_rt","");boot();chkV();
 </script></body></html>
