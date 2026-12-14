@@ -137,7 +137,7 @@ function vKal(m){
       let bg="transparent",fg="var(--tx)";
       if(fr)bg="rgba(46,158,79,.3)";
       if(ex.some(e=>e.art!=="kn")){bg="#C92A2A";fg="#fff"}else if(ex.length){bg="#E8A317";fg="#1B1B1B"}
-      cells.push(el("div",{onclick:()=>{ksel=ds;render()},style:"cursor:pointer;min-height:66px;display:flex;flex-direction:column;border-radius:10px;padding:4px 2px;box-sizing:border-box;overflow:hidden;background:"+bg+";color:"+fg+(ds===ksel?";outline:2px solid var(--tx);outline-offset:-2px":ds===t?";outline:2px solid var(--ac);outline-offset:-2px":"")},el("div",{style:"font-size:13px;font-weight:"+(ds===t?"800":"600")},String(day)),exs.map(z=>el("div",{style:"font-size:9px;line-height:1.15;font-weight:700;white-space:nowrap;letter-spacing:-.2px"},kurz(z.e.fach))),el("div",{style:"display:flex;gap:3px;justify-content:center;margin-top:auto;padding-top:3px"},KS.map(x=>dotEl(x,ds)))));
+      cells.push(el("div",{style:"min-height:66px;display:flex;flex-direction:column;border-radius:10px;padding:4px 2px;box-sizing:border-box;overflow:hidden;background:"+bg+";color:"+fg+(ds===ksel?";outline:2px solid var(--tx);outline-offset:-2px":ds===t?";outline:2px solid var(--ac);outline-offset:-2px":"")},el("div",{style:"font-size:13px;font-weight:"+(ds===t?"800":"600")},String(day)),exs.map(z=>el("div",{style:"font-size:9px;line-height:1.15;font-weight:700;white-space:nowrap;letter-spacing:-.2px"},kurz(z.e.fach))),el("div",{style:"display:flex;gap:3px;justify-content:center;margin-top:auto;padding-top:3px"},KS.map(x=>dotEl(x,ds)))));
     }
     const nav=(dir,l)=>el("button",{class:"x",style:"font-size:22px;padding:4px 12px",onclick:()=>strip.scrollBy({left:dir*strip.clientWidth,behavior:"smooth"})},l);
     strip.append(el("div",{style:"flex:0 0 100%;scroll-snap-align:start;padding:0 4px;box-sizing:border-box"},el("div",{class:"card",style:"margin:0 0 12px"},
@@ -147,7 +147,6 @@ function vKal(m){
   });
   m.append(strip);strip.onscroll=()=>{if(strip.clientWidth)kscr=Math.round(strip.scrollLeft/strip.clientWidth)};
   setTimeout(()=>{strip.scrollLeft=(kscr!=null?kscr:1)*strip.clientWidth},0);
-  {const sd=ksel||t;m.append(el("div",{class:"card"},el("h2",{},fd(sd)),KS.map(x=>{const D=x.D,ex=D.ex.filter(e=>e.datum===sd),lg=(D.vlog||{})[sd],rd=D.voc.length?vRingData(sd,D):[];return el("div",{style:"padding:8px 0;border-top:1px solid var(--br)"},el("div",{style:"display:flex;align-items:center;gap:8px;font-weight:800;margin-bottom:4px"},el("span",{style:"width:10px;height:10px;border-radius:5px;background:"+x.c}),cap(x.k)),ex.map(e=>el("div",{style:"font-weight:700;color:"+(e.art==="kn"?"#B7791F":"#C92A2A")},(e.art==="kn"?"kl. Nachweis ":"Schulaufgabe ")+e.fach)),rd.length?[ringBox(rd,96,null),el("div",{class:"mu",style:"margin-top:6px"},lg?fmtT(lg.s)+" aktiv · "+lg.n+" Karten · "+lg.g+" gewusst · "+lg.m+" nochmal":"Keine Vokabeln geübt")]:(ex.length?"":el("div",{class:"mu"},"Nichts eingetragen.")))})))}
   const ev=[];
   S.ex.filter(e=>e.datum>=t).forEach(e=>ev.push({d:e.datum,bg:e.art==="kn"?"#E8A317":"#C92A2A",txt:e.fach+" · "+(e.art==="kn"?"kl. Nachweis":"Schulaufgabe")}));
   (F.frei||[]).filter(z=>z.bis>=t).forEach(z=>ev.push({d:z.von>t?z.von:t,bg:"rgba(46,158,79,.6)",txt:z.name+" · bis "+fd(z.bis)}));
@@ -156,7 +155,7 @@ function vKal(m){
 }
 function vExNew(m){
   const f=el("input",{placeholder:"Fach"}),d=el("input",{type:"date"}),s=el("input",{placeholder:"Stoff / Themen (kurz)"}),art=el("select",{},[["sa","Schulaufgabe"],["kn","kl. Nachweis"]].map(([v,l])=>el("option",{value:v},l))),um=el("input",{type:"number",placeholder:"Umfang in Minuten (optional)"});
-  m.append(el("div",{class:"card"},el("h2",{},"Neue Prüfung"),f,lab("Art"),art,lab("Prüfungsdatum"),d,s,um,el("button",{class:"b",onclick:()=>{if(!f.value||!d.value)return;S.ex.push({id:id(),fach:f.value.trim(),datum:d.value,stoff:s.value.trim(),mat:"",plan:[],created:today(),art:art.value,umfang:+um.value||0,log:{}});save();render()}},"Hinzufügen")));
+  m.append(el("div",{class:"card"},el("h2",{},"Neue Prüfung"),f,lab("Art"),art,lab("Prüfungsdatum"),d,el("button",{class:"b",onclick:()=>{if(!f.value||!d.value)return;S.ex.push({id:id(),fach:f.value.trim(),datum:d.value,stoff:"",mat:"",plan:[],created:today(),art:art.value,umfang:0,log:{}});save();render()}},"Hinzufügen")));
   const l=S.ex.filter(e=>diff(e.datum)>=0).sort((a,b)=>a.datum.localeCompare(b.datum));
   if(!l.length)m.append(el("div",{class:"card mu"},"Nichts eingetragen."));
   l.forEach(e=>m.append(eid===e.id?editCard(e):examCard(e)));
@@ -176,23 +175,24 @@ function vEx(m){
   m.append(el("div",{style:"display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--bd);margin:4px 0 10px"},sw("new","Prüfung eintragen"),sw("scan","Arbeit einscannen")));
   return exm==="scan"?vExScan(m):vExNew(m);
 }
-function examCard(e){
+function examCard(e,full){
   const kn=e.art==="kn",a=e.art||"sa",st=addD(e.datum,-(+F.vorlauf[a]||14)),L=load(e,today()),n=diff(e.datum);
   const chip=el("span",{style:"display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;background:"+(kn?"#E8A317":"#C92A2A")+";color:"+(kn?"#1B1B1B":"#fff")},kn?"kl. Nachweis":"Schulaufgabe");
   const fact=(l,v)=>el("div",{style:"flex:1;background:var(--bg);border-radius:12px;padding:10px 12px"},el("div",{style:"font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)"},l),el("div",{style:"font-size:16px;font-weight:700;margin-top:2px"},v));
   const act=(t,fn,c)=>el("button",{class:"x",style:"font-size:14px;font-weight:800;padding:6px 8px;color:"+(c||"var(--ac)"),onclick:fn},t);
   return el("div",{class:"card"},
-    el("div",{style:"display:flex;justify-content:space-between;align-items:flex-start;gap:8px"},el("div",{style:"font-size:24px;font-weight:800;line-height:1.15"},e.fach),el("div",{style:"display:flex;align-items:center;white-space:nowrap"},act("Bearbeiten",()=>{eid=e.id;render()}),act("Löschen",()=>{if(cf()){S.ex=S.ex.filter(z=>z!==e);save();render()}},"var(--mu)"))),
-    el("div",{style:"display:flex;align-items:center;gap:8px;margin:8px 0 12px;flex-wrap:wrap"},chip,el("span",{style:"font-size:16px;font-weight:600"},fd(e.datum)+" · "+(n===0?"heute":n===1?"morgen":"in "+n+" Tagen")),e.stoff?el("div",{style:"font-size:15px;width:100%"},e.stoff):""),
+    el("div",{style:"display:flex;justify-content:space-between;align-items:flex-start;gap:8px"},el("div",{style:"font-size:24px;font-weight:800;line-height:1.15"},e.fach),full?"":el("div",{style:"display:flex;align-items:center;white-space:nowrap"},act("Bearbeiten",()=>{eid=e.id;render()}),act("Löschen",()=>{if(cf()){S.ex=S.ex.filter(z=>z!==e);save();render()}},"var(--mu)"))),
+    el("div",{style:"display:flex;align-items:center;gap:8px;margin:8px 0 12px;flex-wrap:wrap"},chip,el("span",{style:"font-size:16px;font-weight:600"},fd(e.datum)+" · "+(n===0?"heute":n===1?"morgen":"in "+n+" Tagen")),full&&e.stoff?el("div",{style:"font-size:15px;width:100%"},e.stoff):""),
     el("div",{style:"display:flex;gap:8px"},fact("Lernstart",fd(st)),fact("Heute",L?L.min+" Min.":(today()<st?"ab "+fd(st):"–"))),
     gaps(e.fach).length?el("div",{style:"margin-top:12px;border-left:4px solid var(--wa);padding:8px 12px;background:var(--bg);border-radius:8px"},el("div",{style:"font-weight:800;font-size:14px;margin-bottom:4px"},"Aus der letzten Arbeit beachten"),gaps(e.fach).slice(0,5).map(g=>el("div",{style:"font-size:14px"},"• "+g.t+(g.lehre||g.rich?": "+(g.lehre||g.rich):"")))):"",
-    el("div",{style:"border-top:1px solid var(--br);margin:14px 0 10px"}),
-    el("div",{style:"font-size:15px;font-weight:700"},"Lernmaterial"),
+    full?[el("div",{style:"border-top:1px solid var(--br);margin:14px 0 10px"}),
+    (()=>{const si=el("input",{value:e.stoff||"",placeholder:"Stoff / Themen (kurz)",onchange:()=>{e.stoff=si.value.trim();save()}}),ui=el("input",{type:"number",value:e.umfang||"",placeholder:"Umfang in Minuten (leer = Standard)",onchange:()=>{e.umfang=+ui.value||0;save()}});return el("div",{},lab("Stoff / Themen"),si,lab("Lernumfang in Minuten (optional)"),ui)})(),
+    el("div",{style:"font-size:15px;font-weight:700;margin-top:10px"},"Lernmaterial"),
     el("div",{class:"mu",style:"margin-bottom:4px"},(e.mat?"Erfasst: "+Math.round(e.mat.length/100)/10+"k Zeichen. ":"")+"Fotos von Heft, Buch oder Skript, mehrere nacheinander möglich."),
     pager("ex"+e.id,"Erfassen",async x=>{sid=e.id;try{const t=await readPhotos(x,u=>{status=u;render()},"",true);if(t.trim()){e.mat=((e.mat||"")+"\n"+t).slice(-8000);pgs["ex"+e.id].length=0;save();status="Fotos erfasst."}else status="Kein Foto übernommen."}catch(er){status="Fehler ("+er.message+")."}render()},"Foto wählen","Wird erfasst…"),
     el("div",{style:"display:flex;gap:8px"},el("button",{class:"b s",style:"flex:1;width:auto",onclick:()=>mkPlan(e)},e.plan&&e.plan.length?"Themenplan neu (KI)":"Themenplan (KI)"),el("button",{class:"b s",style:"flex:1;width:auto",onclick:()=>mkQuiz(e)},"Quiz starten")),
     el("div",{class:"mu"},sid===e.id&&!pgb["ex"+e.id]?status:""),
-    (e.plan||[]).map(p=>el("div",{class:"item"},el("input",{type:"checkbox",checked:!!p.done,onchange:()=>{p.done=!p.done;p.doneAt=p.done?today():"";save()}}),el("div",{class:"t"},fd(p.datum)+": "+p.aufgabe),el("span",{class:"mu"},p.min+" Min."))));
+    (e.plan||[]).map(p=>el("div",{class:"item"},el("input",{type:"checkbox",checked:!!p.done,onchange:()=>{p.done=!p.done;p.doneAt=p.done?today():"";save()}}),el("div",{class:"t"},fd(p.datum)+": "+p.aufgabe),el("span",{class:"mu"},p.min+" Min.")))]:"");
 }
 async function mkPlan(e){sid=e.id;if(!e.stoff&&!e.mat){status="Bitte Stoff eintragen oder Material fotografieren.";return render()}status="Erstelle Lernplan…";render();
   try{const r=await aiJson("Du planst für einen Schüler am Gymnasium den Lernplan für eine Prüfung. Heute: "+today()+". Daten: "+JSON.stringify({pruefung:{fach:e.fach,datum:e.datum,stoff:e.stoff,material:(e.mat||"").slice(-4000)},stundenplan:S.plan,nachmittagstermine:S.act,weitere_pruefungen:S.ex.filter(z=>z!==e&&diff(z.datum)>=0).map(z=>({fach:z.fach,datum:z.datum})),bekannte_luecken_aus_frueheren_arbeiten:gaps(e.fach).map(g=>({thema:g.t,richtig:g.rich}))})+". Bekannte Lücken (falls vorhanden) fest einplanen. Verteile Lerneinheiten (20–45 Min.) von heute bis einen Tag vor der Prüfung, wichtigste Themen zuerst, am vorletzten Tag Wiederholung. An Tagen mit Nachmittagsterminen kürzer oder weniger, am Wochenende mehr. Nenne in aufgabe ein konkretes Thema. Antworte nur als JSON-Liste [{\"datum\":\"YYYY-MM-DD\",\"aufgabe\":\"\",\"min\":30}], höchstens 14 Einträge.");
@@ -449,7 +449,7 @@ function vTiles(m){vMg();
   const info=f=>{const ex=S.ex.filter(e=>low(e.fach)===low(f)&&diff(e.datum)>=0).sort((a,b)=>a.datum<b.datum?-1:1)[0],g=gaps(f).length,vv=S.voc.filter(v=>low(v.fa||"Englisch")===low(f)),nS=S.stoff.filter(o=>low(o.fach)===low(f)).length;return{ex,g,vv,nS}};
   const fl=fachListe().map(f=>({f,i:info(f)})).sort((a,b)=>(a.i.ex?diff(a.i.ex.datum):9999)-(b.i.ex?diff(b.i.ex.datum):9999)||a.f.localeCompare(b.f,"de"));
   const tile=(t,lines,fn)=>el("button",{style:"text-align:left;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--br);border-radius:18px;padding:12px 14px;min-height:96px;cursor:pointer;display:flex;flex-direction:column;gap:3px",onclick:fn},el("div",{style:"font-size:18px;font-weight:800"},t),lines.length?lines:el("div",{class:"mu"},"Noch nichts erfasst"));
-  const go=f=>{lf=f;lsub="stoff";ln=null;vq=null;render()};
+  const go=f=>{lf=f;lsub=S.ex.some(e=>lw(e.fach)===lw(f)&&diff(e.datum)>=0)?"pr":"stoff";ln=null;vq=null;render()};
   if(S.arb&&S.arb.length)m.append(el("button",{style:"width:100%;text-align:left;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ac);border-radius:18px;padding:12px 14px;margin:6px 0 4px;cursor:pointer",onclick:()=>{lf="§";render()}},el("div",{style:"font-size:18px;font-weight:800"},"Mein Lernprofil"),el("div",{class:"mu"},(S.profil&&S.profil.d?"Ziele und Muster ansehen":"Muster in den Fehlern erkennen")+" · fächerübergreifend")));
   m.append(el("h2",{style:"margin:8px 0"},"Fach wählen"),el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:10px"},fl.map(({f,i})=>{const L=[];
     if(i.ex){const n=diff(i.ex.datum);L.push(el("div",{style:"font-size:13px;font-weight:700;color:"+(n<=7?"var(--wa)":"var(--ac)")},(i.ex.art==="kn"?"kl. Nachweis":"Schulaufgabe")+" "+(n===0?"heute":n===1?"morgen":"in "+n+" T.")))}
@@ -460,12 +460,14 @@ function vTiles(m){vMg();
 function vLernHub(m){
   if(!lf)return vTiles(m);
   if(lf==="§")return vProfil(m);
-  const sub=[["stoff","Stoff"],["quiz","Quiz"]].concat(lf!=="∅"&&isLang(lf)?[["voc","Vokabeln"]]:[]).concat([]);
+  const hasEx=S.ex.some(e=>lf&&lw(e.fach)===lw(lf)&&diff(e.datum)>=0);
+  const sub=(hasEx?[["pr","Prüfung"]]:[]).concat([["stoff","Stoff"],["quiz","Quiz"]]).concat(lf!=="∅"&&isLang(lf)?[["voc","Vokabeln"]]:[]).concat([]);
   if(!sub.some(x=>x[0]===lsub))lsub="stoff";
   m.append(el("div",{style:"display:flex;align-items:center;gap:6px;margin:2px 0 8px"},el("button",{class:"x",style:"font-size:15px;color:var(--ac);font-weight:700;padding:6px 4px",onclick:()=>{lf="";ln=null;vq=null;render()}},"‹ Alle Fächer"),el("b",{style:"font-size:22px;margin-left:4px"},lf==="∅"?"Ohne Fach":lf)),
     el("div",{style:"display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--bd);margin:4px 0 8px"},sub.map(([k,l])=>el("button",{style:"flex:1;min-height:40px;border:0;border-radius:11px;font:inherit;font-size:14px;cursor:pointer;background:"+(lsub===k?"var(--card)":"none")+";color:"+(lsub===k?"var(--ac)":"var(--mu)")+";font-weight:"+(lsub===k?"800":"600"),onclick:()=>{lsub=k;vq=null;ln=null;render()}},l))));
-  ({stoff:vLern,quiz:vQuizHub,voc:vVoc,arb:vArb})[lsub](m);
+  ({pr:vFachPr,stoff:vLern,quiz:vQuizHub,voc:vVoc,arb:vArb})[lsub](m);
 }
+function vFachPr(m){S.ex.filter(e=>lw(e.fach)===lw(lf)&&diff(e.datum)>=0).sort((a,b)=>a.datum.localeCompare(b.datum)).forEach(e=>m.append(examCard(e,true)))}
 function vQuizHub(m){
   const rows=[];
   const row=(t,sub,fn)=>el("div",{class:"item"},el("div",{class:"t"},el("b",{},t),sub?lab(sub):""),el("button",{class:"b",style:"width:auto;margin:0;padding:8px 16px",onclick:fn},"Start"));
@@ -476,8 +478,8 @@ function vQuizHub(m){
 }
 function editCard(e){
   const f=el("input",{value:e.fach}),ar=el("select",{},[["sa","Schulaufgabe"],["kn","kl. Nachweis"]].map(([v,l])=>el("option",{value:v,selected:(e.art||"sa")===v},l))),d=el("input",{type:"date",value:e.datum}),s=el("input",{value:e.stoff||"",placeholder:"Stoff / Themen"}),um=el("input",{type:"number",value:e.umfang||"",placeholder:"Umfang in Minuten (leer = Standard)"});
-  return el("div",{class:"card"},el("h2",{},"Prüfung bearbeiten"),f,lab("Art"),ar,lab("Prüfungsdatum"),d,s,um,
-    el("button",{class:"b",onclick:()=>{if(!f.value.trim()||!d.value)return;const moved=d.value!==e.datum;e.fach=f.value.trim();e.art=ar.value;e.datum=d.value;e.stoff=s.value.trim();e.umfang=+um.value||0;if(moved)e.plan=(e.plan||[]).filter(p=>p.done);eid="";save();sid=moved?e.id:"";status=moved?"Datum geändert, der Lernbedarf ist neu berechnet. Offene Punkte des Themenplans wurden entfernt, bitte neu erstellen.":"";render()}},"Speichern"),
+  return el("div",{class:"card"},el("h2",{},"Prüfung bearbeiten"),f,lab("Art"),ar,lab("Prüfungsdatum"),d,
+    el("button",{class:"b",onclick:()=>{if(!f.value.trim()||!d.value)return;const moved=d.value!==e.datum;e.fach=f.value.trim();e.art=ar.value;e.datum=d.value;if(moved)e.plan=(e.plan||[]).filter(p=>p.done);eid="";save();sid=moved?e.id:"";status=moved?"Datum geändert, der Lernbedarf ist neu berechnet. Offene Punkte des Themenplans wurden entfernt, bitte neu erstellen.":"";render()}},"Speichern"),
     el("button",{class:"b s",onclick:()=>{eid="";render()}},"Abbrechen"));
 }
 const hm=s=>{const p=(s||"0:0").split(":");return (+p[0])*60+(+p[1]||0)};
@@ -526,7 +528,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="14.12.2026 · m";
+const VER="14.12.2026 · n";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
