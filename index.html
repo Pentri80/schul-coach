@@ -543,7 +543,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="14.12.2026 · v";
+const VER="14.12.2026 · w";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
@@ -640,7 +640,7 @@ async function pushOff(){pst.busy=true;render();try{const reg=await navigator.se
 async function pushTest(){pst.busy=true;pst.msg="";render();try{const r=await api({a:"pushtest"});pst.msg=(r.status||[]).some(x=>x>=200&&x<300)?"Test gesendet, er sollte gleich erscheinen.":"Senden fehlgeschlagen (Status "+(r.status||[]).join(", ")+"). Bitte Erinnerung aus- und wieder einschalten."}catch(e){pst.msg="Fehler: "+e.message}pst.busy=false;render()}
 function pushCard(){
   if(!pst.ld)pushInit();
-  const ti=el("select",{style:"width:auto;display:inline-block;height:40px"});const [ph,pm]=(pst.time||"17:00").split(":").map(Number),cur=String(ph).padStart(2,"0")+":"+String(Math.floor(pm/15)*15).padStart(2,"0");for(let h=6;h<=21;h++)for(let m=0;m<60;m+=15){const v=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"),o=el("option",{value:v},v+" Uhr");if(v===cur)o.selected=true;ti.append(o)}ti.onchange=()=>{pst.time=ti.value};
+  const ti=el("select",{style:"width:auto;display:inline-block;height:40px"});const [ph,pm]=(pst.time||"17:00").split(":").map(Number),cur=String(ph).padStart(2,"0")+":"+String(Math.floor(pm/15)*15).padStart(2,"0");for(let h=6;h<=21;h++)for(let m=0;m<60;m+=15){const v=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"),o=el("option",{value:v},v+" Uhr");if(v===cur)o.selected=true;ti.append(o)}ti.onchange=()=>{pst.time=ti.value;if(pst.on)pushOn(ti.value)};
   let b;
   if(!pushOk()||!isApp())b=el("div",{class:"mu"},"Push-Nachrichten gehen nur, wenn die App auf dem Home-Bildschirm liegt: in Safari Teilen → Zum Home-Bildschirm, dann von dort öffnen.");
   else if(!pst.ready)b=el("div",{class:"mu"},"Der Server ist für Push noch nicht eingerichtet.");

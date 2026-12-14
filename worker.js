@@ -95,7 +95,7 @@ async function runPush(env) {
     const v = await env.DATA.get("p:" + u.n); if (!v) continue;
     const cfg = JSON.parse(v); if (!cfg.on || !(cfg.subs || []).length || cfg.last === day) continue;
     const [h, m] = String(cfg.time || "17:00").split(":").map(Number), t = h * 60 + (m || 0);
-    if (min < t || min >= t + 15) continue;
+    if (min < t || min >= t + 180) continue;
     const r = await pushText(env, u, kids, day);
     if (!r.tot) continue;
     cfg.last = day;
@@ -135,7 +135,7 @@ export default {
     if (b.a === "pushsub" || b.a === "pushoff" || b.a === "pushcfg" || b.a === "pushtest") {
       const key = "p:" + u.n, v = await env.DATA.get(key), cfg = v ? JSON.parse(v) : {on: false, time: "17:00", subs: []};
       cfg.subs = cfg.subs || [];
-      if (b.a === "pushcfg") return J({on: !!cfg.on, time: cfg.time || "17:00", n: cfg.subs.length, ready: !!env.VAPID_JWK});
+      if (b.a === "pushcfg") return J({on: !!cfg.on, time: cfg.time || "17:00", n: cfg.subs.length, ready: !!env.VAPID_JWK, last: cfg.last || ""});
       if (b.a === "pushsub") {
         if (!env.VAPID_JWK) return J({e: "vapid"}, 500);
         const sb = b.sub;
