@@ -76,16 +76,12 @@ function vLogin(m){const c=el("input",{type:"password",placeholder:"Dein Zugangs
 function vHeute(m){
   const cs=calc().st,wk=(new Date().getDay()+6)%7,days5=[0,1,2,3,4].map(i=>{const d=new Date();d.setDate(d.getDate()-wk+i);return iso(d)});
   m.append(el("div",{style:"display:flex;gap:8px;margin:12px 0;cursor:pointer",onclick:()=>nextTab("verl")},days5.map((d,i)=>{const x=cs.find(z=>z.d===d)||{n:0,ok:0};const col=!x.n?"var(--bd)":x.ok===x.n?"var(--ok)":d===today()?"var(--ac)":d>today()?"var(--bd)":x.ok?"#E8A317":"#e03131";return el("div",{style:"flex:1;text-align:center;font-size:12px;font-weight:"+(d===today()?"800":"600")+";color:"+(d===today()?"var(--tx)":"var(--mu)")},el("div",{style:"height:8px;border-radius:4px;margin-bottom:6px;background:"+col}),DAYS[i])})));
-  const nx=todayLoad().find(x=>!x.done),ac1=S.act.filter(a=>a.tag===DN[new Date().getDay()]).sort((a,b)=>a.von.localeCompare(b.von))[0];
-  if(nx)m.append(el("div",{class:"card"},el("h2",{style:"color:var(--ac)"},"Jetzt dran"),el("div",{style:"font-size:20px;font-weight:800"},nx.label+" · "+nx.min+" Min."),ac1?el("div",{class:"mu"},"Danach "+ac1.name+" "+ac1.von+"–"+ac1.bis):""));
+  m.append(coachCard());
   const tl=todayLoad();
   if(tl.length){const tot=tl.reduce((a,x)=>a+x.min,0),wr=tot>+F.budget.warn;m.append(el("div",{class:"card"},el("h2",{},"Prüfungsvorbereitung heute"),tl.map(x=>el("div",{class:"item"},el("input",{type:"checkbox",checked:x.done,onchange:()=>toggleL(x)}),el("div",{class:x.done?"t ok":"t",style:x.done?"text-decoration:line-through":""},x.label),el("span",{class:"mu"},x.min+" Min."))),el("div",{class:wr?"wa":"mu"},"Gesamt "+tot+" Min."+(wr?" – mehr als geplant, bitte heute anfangen!":""))))}
   m.append(vRingCard());
   {const miss=exPast().filter(e=>!e.skip&&!arbFor(e)).length,nach=(S.arb||[]).filter(a=>!aDone(a)&&diff(a.datum)>=-60).length;
   if(miss||nach)m.append(el("div",{class:"card",style:"border:1.5px solid var(--wa);cursor:pointer",onclick:()=>{tab="ex";exm="scan";lf="";av={m:"list"};render()}},el("h2",{},"Prüfungen"),el("div",{},(miss?miss+(miss>1?" Arbeiten":" Arbeit")+" noch einzuscannen":"")+(miss&&nach?" · ":"")+(nach?nach+" zum Nacharbeiten":"")),el("div",{style:"color:var(--ac);font-weight:700;margin-top:4px"},"Öffnen ›")))}
-  const fs=fach(S.plan[DN[new Date().getDay()]]);
-  const fr0=(F.frei||[]).find(z=>z.von<=today()&&today()<=z.bis),wk0=[0,6].includes(new Date().getDay());
-  m.append(el("div",{class:"card"},el("h2",{},"Unterricht heute"),fs.length&&!fr0&&!wk0?fs.join(" · "):el("span",{class:"mu"},fr0?fr0.name+": kein Unterricht.":wk0?"Wochenende, kein Unterricht.":"Kein Unterricht eingetragen. Den Stundenplan findest du unter „Mehr“.")));
   const ac=S.act.filter(a=>a.tag===DN[new Date().getDay()]).sort((a,b)=>a.von.localeCompare(b.von));
   if(ac.length)m.append(el("div",{class:"card"},el("h2",{},"Nachmittag"),ac.map(a=>el("div",{},a.von+"–"+a.bis+" · "+a.name))));
   const lp=[];S.ex.forEach(e=>(e.plan||[]).forEach(p=>{if((!p.done||p.doneAt===today())&&p.datum<=today())lp.push({e,p})}));
@@ -95,12 +91,15 @@ function vHeute(m){
   else if(!tl.length&&!lp.length)m.append(el("div",{class:"card mu"},"Heute steht nichts zum Lernen an."))
   const ex=S.ex.map(e=>({...e,n:diff(e.datum)})).filter(e=>e.n>=0&&e.n<=21).sort((a,b)=>a.n-b.n);
   if(ex.length)m.append(el("div",{class:"card"},el("h2",{},"Prüfungen"),ex.map(e=>{const msg=e.n<=3?"Endspurt: heute wiederholen und üben.":e.n<=10?"Jetzt anfangen: täglich 30–45 Min.":"Lernstart in "+(e.n-10)+" Tagen.";return el("div",{class:"item"},el("div",{class:"t"},el("b",{},e.fach+" "),el("span",{class:"mu"},fd(e.datum)+" (in "+e.n+" T.)"),el("div",{class:e.n<=10?"wa":"mu"},msg)))})));
-  m.append(el("div",{class:"card"},el("h2",{},"Coach"),el("div",{id:"coach",class:"mu"},"Lass dir den Tag zusammenfassen."),el("button",{class:"b s",onclick:coach},"Coach fragen")));
 }
+const cbKey=()=>"sc_cb_"+cur;
+function coachCard(){let c=null;try{c=JSON.parse(localStorage.getItem(cbKey())||"null")}catch(e){}
+  const has=c&&c.d===today();
+  return el("div",{class:"card",style:"border:2px solid var(--ac);padding:14px 16px"},el("h2",{style:"color:var(--ac);margin-bottom:6px"},"Dein Coach"),el("div",{id:"coach",style:"font-size:16px;line-height:1.45;white-space:pre-wrap"+(has?"":";color:var(--mu)")},has?c.t:"Was steht heute an und womit fängst du am besten an? Tippe auf den Knopf."),el("button",{class:"b",style:"margin-top:10px",onclick:coach},has?"Neu fragen":"Tagesbrief vom Coach"))}
 async function coach(){
-  const box=document.getElementById("coach");box.textContent="…";
-  const data={name:cap(cur),heute:today(),unterricht:fach(S.plan[DN[new Date().getDay()]]),pruefungen:S.ex.filter(e=>diff(e.datum)>=0).map(e=>({fach:e.fach,datum:e.datum,stoff:e.stoff})),wochentermine_nachmittag:S.act,lernpensum_heute:todayLoad().map(x=>({was:x.label,minuten:x.min,erledigt:x.done})),offene_luecken:gaps().slice(0,6).map(g=>g.t),lernfokus:(S.profil&&S.profil.d&&S.profil.d.fokus)||[],lernplan_offen:S.ex.flatMap(e=>(e.plan||[]).filter(p=>!p.done&&p.datum<=today()).map(p=>({fach:e.fach,aufgabe:p.aufgabe,min:p.min})))};
-  try{box.textContent=await ai("Du bist ein freundlicher, direkter Lerncoach für eine Schülerin oder einen Schüler am Gymnasium. Schreibe auf Deutsch einen kurzen Tagesbrief (max. 6 Sätze): was heute zu tun ist, was als Nächstes dringend wird, bei Prüfungen ein konkreter Lernschritt für heute. Berücksichtige die Wochentermine am Nachmittag (Sport, Musik) stark: ist der Nachmittag voll, plane kürzere Lernblöcke oder verlege sie auf den Abend oder auf freie Tage. Das Prüfungs-Lernpensum (lernpensum_heute) ist verbindlich und wächst bei Verzug: nenne es konkret und weise auf hohe Tageswerte hin. Gibt es lernfokus, erinnere kurz an ein Ziel daraus. Gibt es offene_luecken, empfiehl eine davon als kleinen Übungsschritt (Reiter Lernen, Arbeiten). Kein Vortrag. Daten: "+JSON.stringify(data))}catch(e){box.textContent=e.message==="429"?"Für heute ist das Limit erreicht.":"Coach gerade nicht erreichbar."}
+  const box=document.getElementById("coach");box.textContent="…";box.style.color="";
+  const data={name:cap(cur),heute:today(),unterricht:fach(S.plan[DN[new Date().getDay()]]),pruefungen:S.ex.filter(e=>diff(e.datum)>=0).map(e=>({fach:e.fach,datum:e.datum,stoff:e.stoff})),wochentermine_nachmittag:S.act,lernpensum_heute:todayLoad().map(x=>({was:x.label,minuten:x.min,erledigt:x.done})),offene_luecken:gaps().slice(0,6).map(g=>g.t),lernfokus:(S.profil&&S.profil.d&&S.profil.d.fokus)||[],vokabeln_faellig:vFachs(S).map(f=>({fach:f,faellig:S.voc.filter(v=>(v.fa||"Englisch")===f&&vDue(v)).length,heute_geuebt_min:Math.round((((S.vlog||{})[today()]||{}).f||{})[f]?((S.vlog[today()].f[f].s)||0)/60:0)})),lernplan_offen:S.ex.flatMap(e=>(e.plan||[]).filter(p=>!p.done&&p.datum<=today()).map(p=>({fach:e.fach,aufgabe:p.aufgabe,min:p.min})))};
+  try{const tx=await ai("Du bist ein freundlicher, direkter Lerncoach für eine Schülerin oder einen Schüler am Gymnasium. Schreibe auf Deutsch einen kurzen Tagesbrief (max. 6 Sätze): was heute zu tun ist, was als Nächstes dringend wird, bei Prüfungen ein konkreter Lernschritt für heute. Berücksichtige die Wochentermine am Nachmittag (Sport, Musik) stark: ist der Nachmittag voll, plane kürzere Lernblöcke oder verlege sie auf den Abend oder auf freie Tage. Das Prüfungs-Lernpensum (lernpensum_heute) ist verbindlich und wächst bei Verzug: nenne es konkret und weise auf hohe Tageswerte hin. Gibt es lernfokus, erinnere kurz an ein Ziel daraus. Gibt es offene_luecken, empfiehl eine davon als kleinen Übungsschritt (Reiter Lernen, Arbeiten). Gibt es vokabeln_faellig, nenne sie kurz und motiviere zu einer Vokabelrunde (Lernen, Fach, Vokabeln). Kein Vortrag. Daten: "+JSON.stringify(data));box.textContent=tx;try{localStorage.setItem(cbKey(),JSON.stringify({d:today(),t:tx}))}catch(x){}}catch(e){box.textContent=e.message==="429"?"Für heute ist das Limit erreicht.":"Coach gerade nicht erreichbar."}
 }
 const shrink=f=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.8).split(",")[1])};i.onerror=rej;i.src=URL.createObjectURL(f)});
 async function ai(prompt,files){const images=[];for(const f of files||[])images.push(await shrink(f));return (await api({a:"ai",prompt,images})).text}
@@ -462,7 +461,7 @@ function vProfil(m){
 function vTiles(m){vMg();
   const low=f=>String(f||"").toLowerCase();
   const info=f=>{const ex=S.ex.filter(e=>low(e.fach)===low(f)&&diff(e.datum)>=0).sort((a,b)=>a.datum<b.datum?-1:1)[0],g=gaps(f).length,vv=S.voc.filter(v=>low(v.fa||"Englisch")===low(f)),nS=S.stoff.filter(o=>low(o.fach)===low(f)).length;return{ex,g,vv,nS}};
-  const fl=fachListe().map(f=>({f,i:info(f)})).sort((a,b)=>(isLang(b.f)?1:0)-(isLang(a.f)?1:0)||(a.i.ex?diff(a.i.ex.datum):9999)-(b.i.ex?diff(b.i.ex.datum):9999)||a.f.localeCompare(b.f,"de"));
+  const fl=fachListe().map(f=>({f,i:info(f)})).sort((a,b)=>(a.i.ex?diff(a.i.ex.datum):9999)-(b.i.ex?diff(b.i.ex.datum):9999)||a.f.localeCompare(b.f,"de"));
   const tile=(t,lines,fn)=>el("button",{style:"text-align:left;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--br);border-radius:18px;padding:12px 14px;min-height:96px;cursor:pointer;display:flex;flex-direction:column;gap:3px",onclick:fn},el("div",{style:"font-size:18px;font-weight:800"},t),lines.length?lines:el("div",{class:"mu"},"Noch nichts erfasst"));
   const go=f=>{lf=f;lsub=S.ex.some(e=>lw(e.fach)===lw(f)&&diff(e.datum)>=0)?"pr":"stoff";ln=null;vq=null;render()};
   if(S.arb&&S.arb.length)m.append(el("button",{style:"width:100%;text-align:left;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ac);border-radius:18px;padding:12px 14px;margin:6px 0 4px;cursor:pointer",onclick:()=>{lf="§";render()}},el("div",{style:"font-size:18px;font-weight:800"},"Mein Lernprofil"),el("div",{class:"mu"},(S.profil&&S.profil.d?"Ziele und Muster ansehen":"Muster in den Fehlern erkennen")+" · fächerübergreifend")));
@@ -543,7 +542,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="14.12.2026 · ab";
+const VER="14.12.2026 · ac";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
@@ -660,5 +659,5 @@ function vMehr(m){
 let newV="";
 async function chkV(){try{const r=await fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}),t=await r.text(),x=t.match(/const VER="([^"]*)"/);if(x&&x[1]!==VER){newV=x[1];const b=document.getElementById("nv");if(!b){const d=el("div",{id:"nv",style:"position:fixed;top:0;left:0;right:0;z-index:200;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--ac);color:var(--onac);font-weight:700;text-align:center;cursor:pointer",onclick:()=>{{lsSet("sc_rt",tab);location.href=location.pathname+"?r="+Date.now()}}},"Neue Version "+x[1]+" verfügbar · tippen zum Laden");document.body.append(d)}}}catch(e){}}
 applyTheme();
-lsSet("sc_rt","");boot();chkV();document.addEventListener("visibilitychange",()=>{if(!document.hidden)chkV()});
+lsSet("sc_rt","");boot();chkV();document.addEventListener("visibilitychange",()=>{if(!document.hidden)chkV()});window.addEventListener("focus",chkV);window.addEventListener("pageshow",chkV);setInterval(()=>{if(!document.hidden)chkV()},90000);
 </script></body></html>
