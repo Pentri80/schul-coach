@@ -49,6 +49,10 @@ const sy=t=>{const e=document.getElementById("sy");if(e)e.textContent=t};
 
 async function api(b){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,...b})});if(r.status===401)throw new Error("auth");if(!r.ok)throw new Error(String(r.status));return r.json()}
 async function pull(force){const r=await api({a:"get",kid:cur});const d=r.data;if(d&&(force||d.ts>S.ts)){S=Object.assign(blank(),d);return true}return false}
+let vdirty=0;
+function vSave(){S.ts=Date.now();vdirty++;if(vdirty>=10||!vq||!vq.list.length){vdirty=0;save()}else sy("…")}
+function vFlush(){if(vdirty){vdirty=0;save()}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)vFlush()});window.addEventListener("pagehide",vFlush);
 let tm;function save(){S.ts=Date.now();try{S.cal=buildCal()}catch(e){}sy("…");clearTimeout(tm);tm=setTimeout(async()=>{try{await api({a:"put",kid:cur,data:S});sy("✓ gespeichert")}catch(e){sy("⚠ nicht gespeichert")}},700)}
 async function boot(){err="";if(!code){U=null;render();return}
   try{U=await api({a:"me"});try{const r=await api({a:"get",kid:"_family"});if(r.data)F=Object.assign(defF(),r.data)}catch(e){}cur=ls("sc_cur");if(!U.kids.includes(cur))cur=U.kids[0]||"";S=blank();if(cur){await pull(true);S.ex.forEach(e=>{if(!e.created)e.created=today()})}}
@@ -58,6 +62,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&U&&cur)pu
 
 function nextTab(t){if(t==="lern"){lf="";ln=null}if(t==="kal"){kdT=0;kscr=null;ksel=""}if(t==="ex")av={m:"list"};tab=t;status="";qz=null;vq=null;eid="";render()}
 function render(){
+  if(!vq)vFlush();
   const m=document.getElementById("m"),nav=document.getElementById("nav"),ks=document.getElementById("ks"),hi=document.getElementById("hi");
   m.replaceChildren();ks.replaceChildren();
   if(!U){nav.replaceChildren();hi.textContent="Schul-Coach";document.getElementById("dt").textContent="";return vLogin(m)}
@@ -546,7 +551,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="14.12.2026 · ah";
+const VER="14.12.2026 · ai";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
@@ -626,7 +631,7 @@ function vTrain(m){const v=vq.list[0];
   let dr=vq.dir;if(dr==="both"){if(!vq.dm.has(v))vq.dm.set(v,Math.random()<.5?"ed":"de");dr=vq.dm.get(v)}
   const ed=dr==="ed",fr=ed?v.a:v.b,bk=ed?v.b:v.a,k=v.k||0;
   const n=(v.x||[]).length,t=["Bedeutung"];if(n)t.push(n+(n>1?" weitere Formen":" weitere Form"));if(v.g)t.push("Genus");
-  const nx=()=>{vq.list.shift();vq.show=false;vq.dm.delete(v);vq.t0=Date.now();save();render()};
+  const nx=()=>{vq.list.shift();vq.show=false;vq.dm.delete(v);vq.t0=Date.now();vSave();render()};
   const stg=(k===0?"Neu · erstes Lernen":k<6?"Wiederholung "+k+" von 5":"Langzeitkontrolle")+(vq.free&&!vq.dueAt.has(v)?" · Auffrischen, ohne Zeitplan":"");
   m.append(el("div",{class:"card"},el("h2",{},"Runde "+vq.r+" · Karte "+(vq.n-vq.list.length+1)+" von "+vq.n),el("div",{class:"mu"},stg),el("div",{style:"font-size:22px;margin:8px 0"},(ed&&v.w?"↳ ":"")+fr),ed&&!vq.show&&t.length>1?el("div",{class:"mu",style:"margin-bottom:6px"},"Zu wissen: "+t.join(" · ")):"",
     vq.show?el("div",{style:"margin-bottom:6px"},el("div",{style:"font-size:20px"},bk),n?el("div",{class:"inf"},"Formen: "+vXs(v)):"",v.g?el("div",{class:"inf"},"Genus: "+GN[v.g]+" ("+v.g+")"):"",v.z?el("div",{class:"inf"},"Zusatz: "+v.z):""):el("button",{class:"b s",onclick:()=>{vq.show=true;render()}},"Lösung zeigen"),
