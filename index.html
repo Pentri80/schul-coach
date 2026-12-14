@@ -543,7 +543,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="14.12.2026 · w";
+const VER="14.12.2026 · x";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
@@ -551,7 +551,7 @@ let vdir=ls("sc_vdir")||"ed",vimp=false;
 function vMg(){let ch=false;S.voc.forEach(v=>{if(!v.fa)v.fa="Englisch";vMig(v);if(v.d===undefined){if((v.k||0)>=3)v.k=1;v.d=(v.k||0)>0?today():"";ch=true}v.ok=(v.k||0)>=VMAX});if(S.vmig!==2){S.vmig=2;S.voc.forEach(v=>{if((v.k||0)>=3){v.k=1;v.d=today();v.ok=false}});ch=true}if(today()<"2027-02-01")S.voc.forEach(v=>{if((v.k||0)>=6){v.k=1;v.d=today();v.ok=false;ch=true}});if(ch)save()}
 const vWhen=l=>{const d=l.filter(v=>!v.ok&&v.d&&v.d>today()).map(v=>diff(v.d));if(!d.length)return"";const n=Math.min(...d);return n===1?"morgen":"in "+n+" Tagen"};
 const vLbl=v=>"Stufe "+Math.min(v.k||0,VMAX)+"/"+VMAX+" · "+(v.ok?"gelernt":vDue(v)?"fällig":"in "+diff(v.d)+" T.");
-const VCOL=["#6B7390","#3B82F6","#06B6D4","#14B8A6","#84CC16","#EAB308","#F59E0B","#22C55E"];
+const VCOL=["#6B7390","#5C8FA3","#4FA3A5","#44AD97","#3CB584","#34BD72","#2DC45F","#16A34A"];
 let vst={};
 function vStrip(l,key){
   const c=Array(VMAX+1).fill(0);l.forEach(v=>c[Math.min(v.k||0,VMAX)]++);
@@ -607,7 +607,7 @@ function vVoc(m){
       el("div",{class:"mu",style:"margin-top:8px"},"Zeitplan: erstes Lernen, dann Wiederholung nach 1 · 3 · 7 · 14 · 30 Tagen und eine Langzeitkontrolle nach 60–90 Tagen.")));
   }
   [...new Set(VL.map(v=>v.u))].forEach(un=>{const l=VL.filter(v=>v.u===un),key=vfa+"|"+un,isO=!!vo[key],p=pr(l),op=l.filter(v=>!v.ok),du=l.filter(vDue);
-    m.append(el("div",{class:"card",style:"padding:10px 14px;margin:8px 0"},urn===key?el("div",{},(()=>{const i=el("input",{value:un});return[i,el("button",{class:"b",onclick:()=>{const n=i.value.trim();if(!n)return;S.voc.forEach(v=>{if(vfm(v)&&v.u===un)v.u=n});urn=null;save();render()}},"Speichern"),el("button",{class:"b s",onclick:()=>{urn=null;render()}},"Abbrechen")]})()):el("div",{style:"display:flex;align-items:center;gap:8px"},el("div",{style:"flex:1;font-size:17px;font-weight:800"},un,el("span",{class:"mu",style:"font-weight:600;margin-left:8px"},"Ø Stufe "+(l.reduce((x,v)=>x+Math.min(v.k||0,VMAX),0)/l.length).toFixed(1).replace(".",",")+"/"+VMAX)),el("button",{class:"x",style:"padding:2px 8px",title:"Seiten ergänzen",onclick:()=>{vlu[vfa]=un;scrollTo(0,0);render()}},"＋"),el("button",{class:"x",style:"padding:2px 8px",onclick:()=>{urn=key;render()}},"✎"),el("button",{class:"x",style:"padding:2px 8px",onclick:()=>{if(cf("Ganzen Wortschatz „"+un+"“ mit "+l.length+" Vokabeln löschen?")){S.voc=S.voc.filter(v=>!(vfm(v)&&v.u===un));save();render()}}},"🗑")),bar(p),vStrip(l,key),
+    m.append(el("div",{class:"card",style:"padding:10px 14px;margin:8px 0"},urn===key?el("div",{},(()=>{const i=el("input",{value:un});return[i,el("button",{class:"b",onclick:()=>{const n=i.value.trim();if(!n)return;S.voc.forEach(v=>{if(vfm(v)&&v.u===un)v.u=n});urn=null;save();render()}},"Speichern"),el("button",{class:"b s",onclick:()=>{urn=null;render()}},"Abbrechen")]})()):el("div",{style:"display:flex;align-items:center;gap:8px"},el("div",{style:"flex:1;font-size:17px;font-weight:800"},un,el("span",{class:"mu",style:"font-weight:600;margin-left:8px"},"Ø Stufe "+(l.reduce((x,v)=>x+Math.min(v.k||0,VMAX),0)/l.length).toFixed(1).replace(".",",")+"/"+VMAX)),el("button",{class:"x",style:"padding:2px 8px",title:"Seiten ergänzen",onclick:()=>{vlu[vfa]=un;scrollTo(0,0);render()}},"＋"),el("button",{class:"x",style:"padding:2px 8px",onclick:()=>{urn=key;render()}},"✎"),el("button",{class:"x",style:"padding:2px 8px",onclick:()=>{if(cf("Ganzen Wortschatz „"+un+"“ mit "+l.length+" Vokabeln löschen?")){S.voc=S.voc.filter(v=>!(vfm(v)&&v.u===un));save();render()}}},"🗑")),vStrip(l,key),
       el("div",{style:"display:flex;gap:8px;align-items:center"},el("button",{class:du.length?"b":"b s",style:"flex:1;"+"min-height:30px;padding:3px 8px;font-size:14px;width:auto;margin:0;"+(du.length?"":"opacity:.5"),onclick:()=>{if(du.length)vStart(du)}},"Fällig ("+du.length+")"),el("button",{class:"b s",style:"flex:1;min-height:30px;padding:3px 8px;font-size:14px;width:auto;margin:0;",onclick:()=>{vStart(l,true)}},"Alle ("+l.length+")"),el("button",{class:"b s",style:"flex:1;min-height:30px;padding:3px 8px;font-size:14px;width:auto;margin:0;",onclick:()=>{vo[key]=!vo[key];render()}},isO?"Ausblenden":"Liste")),
       !du.length&&op.length&&vWhen(op)?el("div",{class:"mu",style:"margin-top:4px"},"Nächste Wiederholung "+vWhen(op)):"",
       isO?el("div",{style:"margin-top:6px"},l.map(v=>ved===v?vEdit(v):el("div",{class:"item"},el("div",{class:"t"},(v.w?"↳ ":"")+vFull(v)+" – "+v.b),el("span",{class:"mu"},vLbl(v)),el("button",{class:"x",onclick:()=>{ved=v;render()}},"✎"),el("button",{class:"x",onclick:()=>{if(cf()){S.voc=S.voc.filter(z=>z!==v);save();render()}}},"×")))):""))});
