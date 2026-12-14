@@ -124,11 +124,10 @@ function vKal(m){
   const t=today(),y0=new Date().getFullYear(),m0=new Date().getMonth(),months=[];
   for(let i=-1;i<=10;i++)months.push(new Date(y0,m0+i,1));
   const chip=(bg,fg,l)=>el("span",{style:"display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;margin:2px 6px 2px 0;background:"+bg+";color:"+fg},l);
-  m.append(el("div",{class:"card"},chip("rgba(46,158,79,.3)","var(--tx)","Ferien / frei"),chip("#C92A2A","#fff","Schulaufgabe"),chip("#E8A317","#1B1B1B","kl. Nachweis")));
+  m.append(el("div",{class:"card"},chip("rgba(46,158,79,.3)","var(--tx)","Ferien / frei"),chip("#C92A2A","#fff","Schulaufgabe"),chip("#E8A317","#1B1B1B","kl. Nachweis"),el("div",{style:"display:flex;gap:14px;align-items:center;margin-top:6px;font-size:13px;font-weight:600"},el("span",{style:"color:var(--mu)"},"Vokabeln:"),el("span",{style:"display:inline-flex;align-items:center;gap:5px"},dotS("#3b82f6","full",14),"geschafft"),el("span",{style:"display:inline-flex;align-items:center;gap:5px"},dotS("#3b82f6","half",14),"teils"),el("span",{style:"display:inline-flex;align-items:center;gap:5px"},dotS("#3b82f6","empty",14),"nicht"))));
   const multi=false,KS=[{k:cur,c:KC[Math.max(0,U.kids.indexOf(cur))%KC.length],D:S}];
   const gf=KS.flatMap(x=>Object.keys(x.D.vlog||{})).sort()[0]||t;
-  const dotEl=(x,ds)=>{const D=x.D,L=D.vlog||{};if(!D.voc.length||ds>t||ds<gf)return"";const lg=L[ds];const rd=vRingData(ds,D),full=rd.length&&rd.every(r=>r.full||r.idle);const bg=full?x.c:lg?x.c+"66":"transparent";return el("span",{style:"width:8px;height:8px;border-radius:4px;display:inline-block;box-sizing:border-box;border:1.5px solid "+x.c+";background:"+bg})};
-  m.append(el("div",{class:"card",style:"padding:8px 14px"},el("div",{class:"mu"},"Vokabeln: Punkt gefüllt = Tagesziel geschafft, halb = teils geübt, leer = nicht geübt"),el("div",{style:"display:flex;gap:14px;margin-top:4px"},KS.map(x=>el("span",{style:"display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px"},el("span",{style:"width:10px;height:10px;border-radius:5px;background:"+x.c}),cap(x.k))))));
+  const dotEl=(x,ds)=>{const D=x.D,L=D.vlog||{};if(!D.voc.length||ds>t||ds<gf)return"";const lg=L[ds],rd=vRingData(ds,D),full=rd.length&&rd.every(r=>r.full||r.idle);return dotS(x.c,full?"full":lg?"half":"empty",15)};
   const strip=el("div",{style:"display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -4px"});
   months.forEach(md=>{
     const y=md.getFullYear(),mo=md.getMonth(),n=new Date(y,mo+1,0).getDate(),off=(md.getDay()+6)%7,cells=[];
@@ -138,7 +137,7 @@ function vKal(m){
       let bg="transparent",fg="var(--tx)";
       if(fr)bg="rgba(46,158,79,.3)";
       if(ex.some(e=>e.art!=="kn")){bg="#C92A2A";fg="#fff"}else if(ex.length){bg="#E8A317";fg="#1B1B1B"}
-      cells.push(el("div",{onclick:()=>{ksel=ds;render()},style:"cursor:pointer;min-height:54px;border-radius:10px;padding:4px;box-sizing:border-box;overflow:hidden;background:"+bg+";color:"+fg+(ds===ksel?";outline:2px solid var(--tx);outline-offset:-2px":ds===t?";outline:2px solid var(--ac);outline-offset:-2px":"")},el("div",{style:"font-size:13px;font-weight:"+(ds===t?"800":"600")},String(day)),exs.map(z=>el("div",{style:"font-size:9px;line-height:1.15;font-weight:700"},(multi?cap(z.x.k)[0]+" ":"")+z.e.fach.slice(0,5))),el("div",{style:"display:flex;gap:3px;justify-content:center;margin-top:3px"},KS.map(x=>dotEl(x,ds)))));
+      cells.push(el("div",{onclick:()=>{ksel=ds;render()},style:"cursor:pointer;min-height:66px;display:flex;flex-direction:column;border-radius:10px;padding:4px 2px;box-sizing:border-box;overflow:hidden;background:"+bg+";color:"+fg+(ds===ksel?";outline:2px solid var(--tx);outline-offset:-2px":ds===t?";outline:2px solid var(--ac);outline-offset:-2px":"")},el("div",{style:"font-size:13px;font-weight:"+(ds===t?"800":"600")},String(day)),exs.map(z=>el("div",{style:"font-size:9px;line-height:1.15;font-weight:700;white-space:nowrap;letter-spacing:-.2px"},kurz(z.e.fach))),el("div",{style:"display:flex;gap:3px;justify-content:center;margin-top:auto;padding-top:3px"},KS.map(x=>dotEl(x,ds)))));
     }
     const nav=(dir,l)=>el("button",{class:"x",style:"font-size:22px;padding:4px 12px",onclick:()=>strip.scrollBy({left:dir*strip.clientWidth,behavior:"smooth"})},l);
     strip.append(el("div",{style:"flex:0 0 100%;scroll-snap-align:start;padding:0 4px;box-sizing:border-box"},el("div",{class:"card",style:"margin:0 0 12px"},
@@ -342,6 +341,9 @@ const arbFor=e=>(S.arb||[]).find(a=>a.ex===e.id)||(S.arb||[]).find(a=>!a.ex&&lw(
 const aDone=a=>!!a.done||!(a.l||[]).some(g=>!g.ok);
 const exPast=()=>S.ex.filter(e=>diff(e.datum)<0&&diff(e.datum)>=-60).sort((a,b)=>b.datum.localeCompare(a.datum));
 const nOpen=a=>(a.l||[]).filter(g=>!g.ok).length;
+const dotS=(c,st,z)=>el("span",{style:"width:"+z+"px;height:"+z+"px;border-radius:50%;display:inline-block;box-sizing:border-box;border:2px solid "+c+";background:"+(st==="full"?c:st==="half"?"linear-gradient(90deg,"+c+" 50%,transparent 50%)":"transparent")});
+const ABK={Geschichte:"Gesch.",Informatik:"Info",Italienisch:"Italien.",Französisch:"Franz.",Geographie:"Geo.",Sozialkunde:"Sozi.",Wirtschaft:"Wirtsch.",Spanisch:"Spanisch"};
+const kurz=f=>{f=String(f||"").trim();return ABK[f]||(f.length<=9?f:f.slice(0,7)+".")};
 let exm="new",KD={},kdT=0,ksel="",kscr=null;const KC=["#3b82f6","#e5489a","#12a594","#f5a524"];
 function goArb(fach,e,aid){aa.fach=fach;aa.ex=e?e.id:"";if(e&&ART[e.art])aa.art=e.art;if(aid)aopen[aid]=true;tab="ex";exm="scan";lf=fach;ln=null;lc=null;vq=null;qz=null;status="";render()}
 async function loadKids(){if(Date.now()-kdT<30000)return;kdT=Date.now();for(const k of U.kids){if(k===cur)continue;try{const r=await api({a:"get",kid:k});KD[k]=Object.assign(blank(),r.data||{})}catch(e){}}render()}
@@ -524,7 +526,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="14.12.2026 · g";
+const VER="14.12.2026 · h";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
