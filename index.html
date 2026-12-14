@@ -463,7 +463,7 @@ function vTiles(m){vMg();
   const info=f=>{const ex=S.ex.filter(e=>low(e.fach)===low(f)&&diff(e.datum)>=0).sort((a,b)=>a.datum<b.datum?-1:1)[0],g=gaps(f).length,vv=S.voc.filter(v=>low(v.fa||"Englisch")===low(f)),nS=S.stoff.filter(o=>low(o.fach)===low(f)).length;return{ex,g,vv,nS}};
   const fl=fachListe().map(f=>({f,i:info(f)})).sort((a,b)=>(isLang(b.f)?1:0)-(isLang(a.f)?1:0)||a.f.localeCompare(b.f,"de"));
   const tile=(t,lines,fn)=>el("button",{style:"text-align:left;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--br);border-radius:18px;padding:8px 12px;min-height:62px;cursor:pointer;display:flex;flex-direction:column;gap:1px;line-height:1.25",onclick:fn},el("div",{style:"font-size:17px;font-weight:800"},t),lines.length?lines:el("div",{class:"mu"},"Noch nichts erfasst"));
-  const go=f=>{lf=f;lsub=S.ex.some(e=>lw(e.fach)===lw(f)&&diff(e.datum)>=0)?"pr":"stoff";ln=null;vq=null;render()};
+  const go=f=>{lf=f;lsub=isLang(f)?"voc":S.ex.some(e=>lw(e.fach)===lw(f)&&diff(e.datum)>=0)?"pr":"stoff";ln=null;vq=null;render()};
   if(S.arb&&S.arb.length)m.append(el("button",{style:"width:100%;text-align:left;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ac);border-radius:18px;padding:12px 14px;margin:6px 0 4px;cursor:pointer",onclick:()=>{lf="§";render()}},el("div",{style:"font-size:18px;font-weight:800"},"Mein Lernprofil"),el("div",{class:"mu"},(S.profil&&S.profil.d?"Ziele und Muster ansehen":"Muster in den Fehlern erkennen")+" · fächerübergreifend")));
   m.append(el("h2",{style:"margin:8px 0"},"Fach wählen"),el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},fl.map(({f,i})=>{const L=[];
     if(i.ex){const n=diff(i.ex.datum);L.push(el("div",{style:"font-size:13px;font-weight:700;color:"+(n<=7?"var(--wa)":"var(--ac)")},(i.ex.art==="kn"?"Kurzarbeit":"Schulaufgabe")+" "+(n===0?"heute":n===1?"morgen":"in "+n+" T.")))}
@@ -475,8 +475,8 @@ function vLernHub(m){
   if(!lf)return vTiles(m);
   if(lf==="§")return vProfil(m);
   const hasEx=S.ex.some(e=>lf&&lw(e.fach)===lw(lf)&&diff(e.datum)>=0);
-  const sub=(hasEx?[["pr","Prüfung"]]:[]).concat([["stoff","Stoff"],["quiz","Quiz"]]).concat(lf!=="∅"&&isLang(lf)?[["voc","Vokabeln"]]:[]).concat([]);
-  if(!sub.some(x=>x[0]===lsub))lsub="stoff";
+  const lg=lf!=="∅"&&isLang(lf),sub=(lg?[["voc","Vokabeln"]]:[]).concat(hasEx?[["pr","Prüfung"]]:[]).concat([["stoff","Stoff"],["quiz","Quiz"]]);
+  if(!sub.some(x=>x[0]===lsub))lsub=sub[0][0];
   m.append(el("div",{style:"display:flex;align-items:center;gap:6px;margin:2px 0 8px"},el("button",{class:"x",style:"font-size:15px;color:var(--ac);font-weight:700;padding:6px 4px",onclick:()=>{lf="";ln=null;vq=null;render()}},"‹ Alle Fächer"),el("b",{style:"font-size:22px;margin-left:4px"},lf==="∅"?"Ohne Fach":lf)),
     el("div",{style:"display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--bd);margin:4px 0 8px"},sub.map(([k,l])=>el("button",{style:"flex:1;min-height:40px;border:0;border-radius:11px;font:inherit;font-size:14px;cursor:pointer;background:"+(lsub===k?"var(--card)":"none")+";color:"+(lsub===k?"var(--ac)":"var(--mu)")+";font-weight:"+(lsub===k?"800":"600"),onclick:()=>{lsub=k;vq=null;ln=null;render()}},l))));
   ({pr:vFachPr,stoff:vLern,quiz:vQuizHub,voc:vVoc,arb:vArb})[lsub](m);
@@ -542,7 +542,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="14.12.2026 · ae";
+const VER="14.12.2026 · af";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
