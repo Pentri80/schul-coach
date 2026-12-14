@@ -543,7 +543,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="14.12.2026 · y";
+const VER="14.12.2026 · z";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
@@ -646,7 +646,7 @@ function pushCard(){
   else if(!pst.ready)b=el("div",{class:"mu"},"Der Server ist für Push noch nicht eingerichtet.");
   else b=el("div",{},el("div",{class:"mu",style:"margin-bottom:8px"},pst.on?"Aktiv auf diesem Gerät. Du bekommst täglich zur gewählten Zeit eine Nachricht, wenn Vokabeln fällig sind.":"Eine Nachricht pro Tag, nur wenn Vokabeln fällig sind."),
     el("div",{style:"display:flex;align-items:center;gap:10px;margin-bottom:8px"},el("span",{},"Uhrzeit"),ti),
-    pst.on?el("div",{style:"display:flex;gap:8px;flex-wrap:wrap"},el("button",{class:"b",style:"flex:1;width:auto;margin:0;min-height:36px;font-size:14px",disabled:pst.busy,onclick:()=>pushOn(ti.value||pst.time)},"Zeit speichern"),el("button",{class:"b s",style:"flex:1;width:auto;margin:0;min-height:36px;font-size:14px",disabled:pst.busy,onclick:pushTest},"Test senden"),el("button",{class:"b s",style:"flex:1;width:auto;margin:0;min-height:36px;font-size:14px",disabled:pst.busy,onclick:pushOff},"Ausschalten")):el("button",{class:"b",disabled:pst.busy,onclick:()=>pushOn(ti.value||pst.time)},pst.busy?"Einen Moment…":"Erinnerung einschalten"),
+    pst.on?el("div",{style:"display:flex;gap:8px;flex-wrap:wrap"},el("button",{class:"b",style:"flex:1;width:auto;margin:0;min-height:36px;font-size:14px",disabled:pst.busy,onclick:()=>pushOn(ti.value||pst.time)},"Zeit speichern"),el("button",{class:"b s",style:"flex:1;width:auto;margin:0;min-height:36px;font-size:14px",disabled:pst.busy,onclick:pushOff},"Ausschalten")):el("button",{class:"b",disabled:pst.busy,onclick:()=>pushOn(ti.value||pst.time)},pst.busy?"Einen Moment…":"Erinnerung einschalten"),
     pst.msg?el("div",{class:"mu",style:"margin-top:8px;font-weight:600"},pst.msg):"");
   return el("div",{class:"card"},el("h2",{},"Erinnerung (Push)"),b)}
 function vMehr(m){
