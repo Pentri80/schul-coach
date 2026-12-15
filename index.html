@@ -566,14 +566,22 @@ function cropOne(file,i,n){return new Promise(res=>{
   img.onload=()=>{
     const ov=el("div",{style:"position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);display:flex;flex-direction:column;padding:12px;box-sizing:border-box;overflow:auto"});
     const W=Math.min(window.innerWidth-24,700),H=window.innerHeight-190,k=Math.min(W/img.width,H/img.height),cw=Math.round(img.width*k),ch=Math.round(img.height*k);
-    const cv=el("canvas",{width:cw,height:ch,style:"touch-action:none;align-self:center;background:#000;max-width:100%"}),ctx=cv.getContext("2d");let r=null,st=null;
-    const draw=()=>{ctx.drawImage(img,0,0,cw,ch);if(r){ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(0,0,cw,ch);if(r.w>0&&r.h>0)ctx.drawImage(img,r.x/k,r.y/k,r.w/k,r.h/k,r.x,r.y,r.w,r.h);ctx.strokeStyle="#5EEAD4";ctx.lineWidth=3;ctx.strokeRect(r.x,r.y,r.w,r.h)}};
+    const cv=el("canvas",{width:cw,height:ch,style:"touch-action:none;align-self:center;background:#000;max-width:100%"}),ctx=cv.getContext("2d");let r={x:Math.round(cw*.04),y:Math.round(ch*.04),w:Math.round(cw*.92),h:Math.round(ch*.92)},st=null,md=null,r0=null;
+    const draw=()=>{ctx.drawImage(img,0,0,cw,ch);if(r){ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(0,0,cw,ch);if(r.w>0&&r.h>0)ctx.drawImage(img,r.x/k,r.y/k,r.w/k,r.h/k,r.x,r.y,r.w,r.h);ctx.strokeStyle="#5EEAD4";ctx.lineWidth=3;ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.fillStyle="#5EEAD4";const hs=[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h],[r.x+r.w/2,r.y],[r.x+r.w/2,r.y+r.h],[r.x,r.y+r.h/2],[r.x+r.w,r.y+r.h/2]];hs.forEach(([x,y],i)=>{const z=i<4?11:8;ctx.fillRect(x-z,y-z,2*z,2*z)})}};
     const pos=e=>{const b=cv.getBoundingClientRect();return{x:Math.max(0,Math.min(cw,(e.clientX-b.left)*cw/b.width)),y:Math.max(0,Math.min(ch,(e.clientY-b.top)*ch/b.height))}};
-    cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);st=pos(e);r={x:st.x,y:st.y,w:0,h:0}};
-    cv.onpointermove=e=>{if(!st)return;const p=pos(e);r={x:Math.min(st.x,p.x),y:Math.min(st.y,p.y),w:Math.abs(p.x-st.x),h:Math.abs(p.y-st.y)};draw()};
-    cv.onpointerup=()=>{st=null;if(r&&(r.w<20||r.h<20))r=null;draw()};
+    const hit=p=>{const T=26,n=(a,b)=>Math.abs(a-b)<T,x2=r.x+r.w,y2=r.y+r.h;
+      if(n(p.x,r.x)&&n(p.y,r.y))return"tl";if(n(p.x,x2)&&n(p.y,r.y))return"tr";if(n(p.x,r.x)&&n(p.y,y2))return"bl";if(n(p.x,x2)&&n(p.y,y2))return"br";
+      if(n(p.y,r.y)&&p.x>r.x&&p.x<x2)return"t";if(n(p.y,y2)&&p.x>r.x&&p.x<x2)return"b";if(n(p.x,r.x)&&p.y>r.y&&p.y<y2)return"l";if(n(p.x,x2)&&p.y>r.y&&p.y<y2)return"r";
+      if(p.x>r.x&&p.x<x2&&p.y>r.y&&p.y<y2)return"m";return null};
+    cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);st=pos(e);md=hit(st);r0={...r};if(!md){md="new";r={x:st.x,y:st.y,w:0,h:0}}};
+    cv.onpointermove=e=>{if(!st)return;const p=pos(e),dx=p.x-st.x,dy=p.y-st.y,M=40;
+      if(md==="new"){r={x:Math.min(st.x,p.x),y:Math.min(st.y,p.y),w:Math.abs(p.x-st.x),h:Math.abs(p.y-st.y)}}
+      else if(md==="m"){r={x:Math.max(0,Math.min(cw-r0.w,r0.x+dx)),y:Math.max(0,Math.min(ch-r0.h,r0.y+dy)),w:r0.w,h:r0.h}}
+      else{let l=r0.x,t=r0.y,rt=r0.x+r0.w,b=r0.y+r0.h;if(md.includes("l"))l=Math.max(0,Math.min(rt-M,l+dx));if(md.includes("r"))rt=Math.min(cw,Math.max(l+M,rt+dx));if(md.includes("t"))t=Math.max(0,Math.min(b-M,t+dy));if(md.includes("b"))b=Math.min(ch,Math.max(t+M,b+dy));r={x:l,y:t,w:rt-l,h:b-t}}
+      draw()};
+    cv.onpointerup=()=>{st=null;if(r&&(r.w<30||r.h<30))r={x:Math.round(cw*.04),y:Math.round(ch*.04),w:Math.round(cw*.92),h:Math.round(ch*.92)};draw()};
     const done=full=>{ov.remove();URL.revokeObjectURL(url);if(full||!r){res(file);return}const o=document.createElement("canvas");o.width=Math.round(r.w/k);o.height=Math.round(r.h/k);o.getContext("2d").drawImage(img,r.x/k,r.y/k,r.w/k,r.h/k,0,0,o.width,o.height);o.toBlob(b=>res(b||file),"image/jpeg",.92)};
-    ov.append(el("div",{style:"color:#fff;font-weight:700;margin-bottom:8px"},"Foto "+(i+1)+" von "+n+": Ziehe mit dem Finger einen Rahmen um den relevanten Teil."),cv,
+    ov.append(el("div",{style:"color:#fff;font-weight:700;margin-bottom:8px"},"Foto "+(i+1)+" von "+n+": Rahmen an den Ecken und Kanten auf den relevanten Teil ziehen, in der Mitte verschieben."),cv,
       el("div",{style:"display:flex;gap:8px;margin-top:10px"},el("button",{class:"b",style:"flex:1;width:auto",onclick:()=>done(false)},"Ausschnitt übernehmen"),el("button",{class:"b s",style:"flex:1;width:auto",onclick:()=>done(true)},"Ganzes Foto")),
       el("button",{class:"b s",onclick:()=>{ov.remove();URL.revokeObjectURL(url);res(null)}},"Foto überspringen"));
     document.body.append(ov);draw()};
@@ -592,7 +600,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="15.12.2026 · as";
+const VER="15.12.2026 · at";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
