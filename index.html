@@ -488,13 +488,57 @@ function vLernHub(m){
   if(!lf)return vTiles(m);
   if(lf==="§")return vProfil(m);
   const hasEx=S.ex.some(e=>lf&&lw(e.fach)===lw(lf)&&diff(e.datum)>=0);
-  const lg=lf!=="∅"&&isLang(lf),sub=(lg?[["voc","Vokabeln"]]:[]).concat(hasEx?[["pr","Prüfung"]]:[]).concat([["stoff","Stoff"],["quiz","Quiz"]]);
+  const lg=lf!=="∅"&&isLang(lf),sub=(lg?[["voc","Vokabeln"]]:[]).concat(hasEx?[["pr","Prüfung"]]:[]).concat([["stoff","Stoff"],["quiz","Quiz"]]).concat(lg&&lw(lf)!=="latein"?[["lk","Lückentext"]]:[]);
   if(!sub.some(x=>x[0]===lsub))lsub=sub[0][0];
   m.append(el("div",{style:"display:flex;align-items:center;gap:6px;margin:2px 0 8px"},el("button",{class:"x",style:"font-size:15px;color:var(--ac);font-weight:700;padding:6px 4px",onclick:()=>{lf="";ln=null;vq=null;render()}},"‹ Alle Fächer"),el("b",{style:"font-size:22px;margin-left:4px"},lf==="∅"?"Ohne Fach":lf)),
-    el("div",{style:"display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--bd);margin:4px 0 8px"},sub.map(([k,l])=>el("button",{style:"flex:1;min-height:40px;border:0;border-radius:11px;font:inherit;font-size:14px;cursor:pointer;background:"+(lsub===k?"var(--card)":"none")+";color:"+(lsub===k?"var(--ac)":"var(--mu)")+";font-weight:"+(lsub===k?"800":"600"),onclick:()=>{lsub=k;vq=null;ln=null;render()}},l))));
-  ({pr:vFachPr,stoff:vLern,quiz:vQuizHub,voc:vVoc,arb:vArb})[lsub](m);
+    el("div",{style:"display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--bd);margin:4px 0 8px"},sub.map(([k,l])=>el("button",{style:"flex:1;min-height:40px;border:0;border-radius:11px;font:inherit;font-size:14px;cursor:pointer;background:"+(lsub===k?"var(--card)":"none")+";color:"+(lsub===k?"var(--ac)":"var(--mu)")+";font-weight:"+(lsub===k?"800":"600"),onclick:()=>{lsub=k;vq=null;lk=null;ln=null;render()}},l))));
+  ({pr:vFachPr,stoff:vLern,quiz:vQuizHub,voc:vVoc,arb:vArb,lk:vLueck})[lsub](m);
 }
 function vFachPr(m){S.ex.filter(e=>lw(e.fach)===lw(lf)&&diff(e.datum)>=0).sort((a,b)=>a.datum.localeCompare(b.datum)).forEach(e=>m.append(examCard(e,true)))}
+let lk=null,lkU="";
+const lkNorm=x=>String(x||"").toLowerCase().replace(/[’`´]/g,"'").replace(/[.,!?;:"]/g,"").replace(/\s+/g," ").trim();
+const lkOk=(it,a)=>String(it.l).split("/").some(z=>lkNorm(z)===lkNorm(a));
+function lkAdd(fa,t,src,items){const ok=(Array.isArray(items)?items:[]).filter(q=>q&&q.s&&String(q.s).includes("___")&&q.l).map(q=>({s:String(q.s).trim(),l:String(q.l).trim(),h:String(q.h||"").trim(),d:String(q.d||"").trim()}));if(!ok.length)throw new Error("keine Sätze erkannt");S.lk=(S.lk||[]);S.lk.unshift({id:id(),fa,t,src,d:today(),items:ok.slice(0,40)});S.lk=S.lk.slice(0,30);save();return ok.length}
+const lkLang=()=>lw(lf)==="englisch"?"Englisch":lf;
+const lkFmt='[{"s":"Satz mit genau einer Lücke ___","l":"Lösung","h":"Hinweis auf Deutsch: Grundform (Bedeutung)","d":"deutsche Übersetzung des ganzen Satzes"}]';
+async function lkFromVoc(){sid="lk";const L=S.voc.filter(v=>vfm(v)&&(!lkU||v.u===lkU));if(!L.length){status="Keine Vokabeln vorhanden.";return render()}
+  status="Erstelle Lückentext…";render();
+  const pick=L.slice().sort(()=>Math.random()-.5).slice(0,10).map(v=>({wort:v.a+(v.x&&v.x.length?" ("+v.x.join(", ")+")":""),deutsch:v.b}));
+  try{const n=lkAdd(lf,(lkU||"Alle Wortschätze"),"voc",await aiJson("Du erstellst für einen Schüler am Gymnasium (Bayern, Fach "+lkLang()+") einen Lückentext zum Wortschatz „"+(lkU||"alle")+"“. Vokabeln: "+JSON.stringify(pick)+". Schreibe zu jeder Vokabel EINEN kurzen, natürlichen Satz auf "+lkLang()+" im Niveau dieser Vokabeln (Klassenstufe passend, einfache Zeiten, kein schweres Zusatzvokabular). Ersetze genau diese Vokabel durch ___ (nur eine Lücke pro Satz, Lösung 1 bis 3 Wörter; Verben dürfen gebeugt im Satz stehen, dann ist l die gebeugte Form und h nennt Grundform und deutsche Bedeutung). Antworte nur als JSON-Array: "+lkFmt));status=n+" Sätze erstellt."}catch(e){status="Fehler ("+e.message+")."}render()}
+async function lkFromFoto(files){sid="lk";const L=S.voc.filter(v=>vfm(v)&&(!lkU||v.u===lkU)).slice(0,80).map(v=>v.a+" = "+v.b);let all=[],bad=0;
+  for(let i=0;i<files.length;i++){status="Lese Seite "+(i+1)+" von "+files.length+"…";render();try{const r=await aiJson("Das Foto zeigt Trainingssätze bzw. Übungen aus dem Schulbuch (Fach "+lkLang()+", Gymnasium). Lies die Sätze und mache daraus einen Lückentext: In jedem Satz wird genau ein Wort durch ___ ersetzt, bevorzugt eine Vokabel aus dieser Liste: "+JSON.stringify(L)+"; wenn keine passt, das wichtigste Wort des Satzes. Lücken, die im Buch schon vorhanden sind, füllst du sinnvoll aus und verwendest sie als Lücke. Höchstens 12 Sätze pro Foto, nur vollständige Sätze. Antworte nur als JSON-Array: "+lkFmt,[files[i]]);all=all.concat(Array.isArray(r)?r:[])}catch(e){bad++}}
+  try{if(bad===files.length)throw new Error("Foto nicht lesbar");const n=lkAdd(lf,(lkU||"Buch"),"foto",all);status=n+" Sätze aus dem Buch übernommen."+(bad?" "+bad+" Foto(s) nicht lesbar.":"")}catch(e){status="Fehler ("+e.message+")."}render()}
+function lkRun(m){
+  const r=lk,it=r.set.items[r.i];
+  if(!it){const pc=Math.round(100*r.score/r.set.items.length);
+    m.append(el("div",{class:"card"},el("h2",{},"Geschafft"),el("div",{style:"font-size:28px;font-weight:800"},r.score+" von "+r.set.items.length+" richtig"),el("div",{class:"mu",style:"margin:6px 0"},pc>=80?"Stark! Die Vokabeln sitzen auch im Satz.":pc>=50?"Gut gemacht, die falschen Sätze lohnen sich noch einmal.":"Das braucht noch etwas Übung. Starte gleich noch eine Runde."),
+      r.wrong.length?el("div",{style:"margin:8px 0"},lab("Noch üben:"),r.wrong.map(w=>el("div",{class:"item"},el("div",{class:"t"},w.s.replace("___","["+w.l+"]"),w.d?lab(w.d):"")))):"",
+      el("div",{style:"display:flex;gap:8px"},el("button",{class:"b",style:"flex:1;margin:0",onclick:()=>{lk={set:{...r.set,items:r.wrong.length?r.wrong:r.set.items},i:0,score:0,wrong:[],ans:"",chk:null};render()}},r.wrong.length?"Falsche wiederholen":"Nochmal"),el("button",{class:"b s",style:"flex:1;margin:0",onclick:()=>{lk=null;render()}},"Beenden"))));return}
+  const parts=it.s.split("___"),inp=el("input",{value:r.ans,autocapitalize:"off",autocorrect:"off",spellcheck:false,style:"display:inline-block;width:"+Math.max(6,Math.min(18,it.l.length+3))+"ch;margin:0 4px;text-align:center;font-weight:700"+(r.chk?";border-color:"+(r.chk==="ok"?"var(--ok)":"#e5484d"):""),oninput:()=>{r.ans=inp.value}});
+  if(r.chk)inp.disabled=true;
+  const chk=()=>{if(r.chk)return;r.ans=inp.value;if(!r.ans.trim())return;if(lkOk(it,r.ans)){r.chk="ok";r.score++}else{r.chk="no";r.wrong.push(it)}render()};
+  inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();chk()}};
+  m.append(el("div",{class:"card"},el("div",{style:"display:flex;justify-content:space-between;align-items:center"},el("b",{},r.set.t),el("button",{class:"x",style:"font-size:20px",onclick:()=>{lk=null;render()}},"✕")),
+    el("div",{style:"height:6px;border-radius:3px;background:var(--bd);overflow:hidden;margin:8px 0"},el("div",{style:"height:6px;width:"+Math.round(100*r.i/r.set.items.length)+"%;background:var(--ok)"})),
+    lab("Satz "+(r.i+1)+" von "+r.set.items.length),
+    el("div",{style:"font-size:20px;line-height:1.9;margin:10px 0"},parts[0],inp,parts.slice(1).join("___")),
+    it.h?lab("Hinweis: "+it.h):"",
+    r.chk?el("div",{style:"margin:10px 0;font-weight:700;color:"+(r.chk==="ok"?"var(--ok)":"#e5484d")},r.chk==="ok"?"✓ Richtig":"✗ Richtig ist: "+it.l,it.d?el("div",{class:"mu",style:"font-weight:500;margin-top:2px"},it.d):""):"",
+    r.chk?el("button",{class:"b",onclick:()=>{r.i++;r.ans="";r.chk=null;render()}},r.i+1>=r.set.items.length?"Fertig":"Weiter"):el("button",{class:"b",onclick:chk},"Prüfen")));
+  setTimeout(()=>{if(!r.chk)try{inp.focus()}catch(e){}},50)}
+function vLueck(m){
+  vfa=lf;if(lk)return lkRun(m);
+  const un=[...new Set(S.voc.filter(vfm).map(v=>v.u).filter(Boolean))];
+  const sel=el("select",{},[el("option",{value:""},"Alle Wortschätze")].concat(un.map(u=>{const o=el("option",{value:u},u);if(u===lkU)o.selected=true;return o})));sel.onchange=()=>{lkU=sel.value};
+  const sets=(S.lk||[]).filter(z=>String(z.fa).toLowerCase()===String(lf).toLowerCase());
+  const busy=!!pgb["lkf"];
+  m.append(el("div",{class:"card"},el("h2",{},"Lückentext"),el("div",{class:"mu",style:"margin-bottom:8px"},"Vokabeln im Satz üben, nicht nur einzeln. Du setzt das fehlende Wort ein."),lab("Wortschatz"),sel,
+    el("button",{class:"b",style:"margin-top:10px",disabled:busy||(sid==="lk"&&status.startsWith("Erstelle")),onclick:lkFromVoc},"Aus den Vokabeln erstellen"),
+    el("div",{class:"mu",style:"margin:10px 0 4px"},"oder mit den Trainingssätzen aus dem Buch:"),
+    pager("lkf","Lückentext erstellen",async f=>{await lkFromFoto(f);pgs["lkf"].length=0},"Buchseite fotografieren","Wird erstellt…"),
+    sid==="lk"&&status?el("div",{class:"mu",style:"margin-top:8px;font-weight:600"},status):""));
+  if(!sets.length)return m.append(el("div",{class:"card mu"},"Noch kein Lückentext erstellt."));
+  sets.forEach(z=>m.append(el("div",{class:"card",style:"padding:10px 14px;margin:8px 0"},el("div",{class:"item"},el("div",{class:"t"},el("b",{},z.t),lab((z.src==="foto"?"aus Buchfotos":"aus Vokabeln")+" · "+z.items.length+" Sätze · "+fdy(z.d))),el("button",{class:"b",style:"width:auto;margin:0;padding:8px 16px",onclick:()=>{lk={set:z,i:0,score:0,wrong:[],ans:"",chk:null};render()}},"Start"),el("button",{class:"x",onclick:()=>{if(cf()){S.lk=S.lk.filter(y=>y!==z);save();render()}}},"×")))))}
 function vQuizHub(m){
   const rows=[];
   const row=(t,sub,fn)=>el("div",{class:"item"},el("div",{class:"t"},el("b",{},t),sub?lab(sub):""),el("button",{class:"b",style:"width:auto;margin:0;padding:8px 16px",onclick:fn},"Start"));
@@ -555,7 +599,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="15.12.2026 · ao";
+const VER="15.12.2026 · ap";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
