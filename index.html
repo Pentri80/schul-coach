@@ -610,7 +610,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="27.12.2026 · bc";
+const VER="2.0";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
@@ -684,10 +684,10 @@ function vVoc(m){
 }
 function vEdit(v){const lat=v.fa!=="Englisch",a=el("input",{value:v.a}),x=el("input",{value:vXs(v),placeholder:"Weitere Formen, mit Komma"}),g=el("select",{},["","m","f","n"].map(t=>el("option",{value:t},t||"Genus –"))),z=el("input",{value:v.z||"",placeholder:"Zusatz, z. B. m. Inf."}),b=el("input",{value:v.b});g.value=v.g||"";
   return el("div",{class:"card",style:"margin:6px 0"},a,lat?[x,g,z]:"",b,el("button",{class:"b",onclick:()=>{if(!a.value.trim()||!b.value.trim())return;v.a=a.value.trim();v.b=b.value.trim();if(lat){v.x=x.value.split(",").map(t=>t.trim()).filter(Boolean);v.g=g.value;v.z=z.value.trim()}ved=null;save();render()}},"Speichern"),el("button",{class:"b s",onclick:()=>{ved=null;render()}},"Abbrechen"))}
-function vStart(a,free){const l=free?a.slice():a.filter(vDue);vq={src:a,list:l.slice().sort(()=>Math.random()-.5),next:[],show:false,n:l.length,r:1,g:0,m:0,free:!!free,w:new Set(),dm:new Map(),tip:!!(S.vtip||{})[vfa],dir:(S.vtip||{})[vfa]?"de":/latein/i.test(vfa)?"ed":vdir,t0:Date.now(),dueAt:new Set(a.filter(vDue))};render()}
+function vStart(a,free){if((S.vtip||{})[vfa])kbp().focus();const l=free?a.slice():a.filter(vDue);vq={src:a,list:l.slice().sort(()=>Math.random()-.5),next:[],show:false,n:l.length,r:1,g:0,m:0,free:!!free,w:new Set(),dm:new Map(),tip:!!(S.vtip||{})[vfa],dir:(S.vtip||{})[vfa]?"de":/latein/i.test(vfa)?"ed":vdir,t0:Date.now(),dueAt:new Set(a.filter(vDue))};render()}
 function vTrain(m){const v=vq.list[0];
   if(!v){const rest=vq.next.length;
-    return m.append(el("div",{class:"card"},el("h2",{},"Runde "+vq.r+" fertig"),el("div",{style:"font-size:18px;font-weight:800"},vq.g+" gewusst · "+vq.m+" nochmal"),el("div",{class:"mu",style:"margin:6px 0"},rest?"Noch "+rest+" Vokabeln, die heute noch einmal richtig sitzen müssen.":"Für heute geschafft. Fällige Vokabeln sind für die nächste Wiederholung eingeplant."),rest?el("button",{class:"b",onclick:()=>{vq.list=vq.next.sort(()=>Math.random()-.5);vq.next=[];vq.n=vq.list.length;vq.r++;vq.g=0;vq.m=0;vq.show=false;vq.t0=Date.now();render()}},"Nächste Runde ("+rest+")"):"",el("button",{class:"b s",onclick:()=>{vq=null;render()}},"Beenden")))}
+    return m.append(el("div",{class:"card"},el("h2",{},"Runde "+vq.r+" fertig"),el("div",{style:"font-size:18px;font-weight:800"},vq.g+" gewusst · "+vq.m+" nochmal"),el("div",{class:"mu",style:"margin:6px 0"},rest?"Noch "+rest+" Vokabeln, die heute noch einmal richtig sitzen müssen.":"Für heute geschafft. Fällige Vokabeln sind für die nächste Wiederholung eingeplant."),rest?el("button",{class:"b",onclick:()=>{if(vq.tip)kbp().focus();vq.list=vq.next.sort(()=>Math.random()-.5);vq.next=[];vq.n=vq.list.length;vq.r++;vq.g=0;vq.m=0;vq.show=false;vq.t0=Date.now();render()}},"Nächste Runde ("+rest+")"):"",el("button",{class:"b s",onclick:()=>{vq=null;render()}},"Beenden")))}
   if(vq.tip)return vTip(m,v);
   let dr=vq.dir;if(dr==="both"){if(!vq.dm.has(v))vq.dm.set(v,Math.random()<.5?"ed":"de");dr=vq.dm.get(v)}
   const ed=dr==="ed",fr=ed?v.a:v.b,bk=ed?v.b:v.a,k=v.k||0;
@@ -702,13 +702,14 @@ function vTrain(m){const v=vq.list[0];
     vq.show?el("div",{style:"margin-bottom:6px"},el("div",{style:"font-size:20px"},bk),n?el("div",{class:"inf"},"Formen: "+vXs(v)):"",v.g?el("div",{class:"inf"},"Genus: "+GN[v.g]+" ("+v.g+")"):"",v.z?el("div",{class:"inf"},"Zusatz: "+v.z):""):sb,
     vq.show?el("div",{},gb,el("button",{class:"b s",style:"margin-top:30px",onclick:()=>{if(!vq.free||vq.dueAt.has(v)){v.k=Math.min(v.k||0,1);v.d=today();v.ok=false;vq.w.add(v)}vLog(v,false);vq.m++;vq.next.push(v);nx()}},"Nochmal")):"",
     el("button",{class:"b s",style:"margin-top:36px",onclick:()=>{vq=null;render()}},"Beenden")))}
+const kbp=()=>{let e=document.getElementById("kbp");if(!e){e=document.createElement("input");e.id="kbp";e.setAttribute("style","position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;margin:0");e.setAttribute("aria-hidden","true");e.tabIndex=-1;["autocapitalize:off","autocorrect:off","spellcheck:false","autocomplete:off"].forEach(p=>{const[a,b]=p.split(":");e.setAttribute(a,b)});document.body.append(e)}return e};
 const tNorm=x=>{x=String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’`´]/g,"'").replace(/[-–]/g," ").replace(/[.,!?;:"„“]/g,"").replace(/\s+/g," ").trim();return x.replace(/^(to|the|a|an)\s+/,"")};
 const tOk=(inp,v)=>{const t=tNorm(inp);if(!t)return false;const A=String(v.a||""),alts=[A,A.replace(/\([^)]*\)/g,"")].concat(A.split(/[\/;]/));return alts.some(z=>tNorm(z)===t)};
 function tDiff(ans,typ){const a=ans,t=String(typ||"").trim();let i=0;while(i<a.length&&i<t.length&&a[i].toLowerCase()===t[i].toLowerCase())i++;let j=0;while(j<a.length-i&&j<t.length-i&&a[a.length-1-j].toLowerCase()===t[t.length-1-j].toLowerCase())j++;
   return el("span",{},a.slice(0,i),el("span",{style:"color:var(--wa);font-weight:800;text-decoration:underline"},a.slice(i,a.length-j)||"␣"),a.slice(a.length-j))}
 function vTip(m,v){
   const k=v.k||0,stg=(k===0?"Neu · erstes Lernen":k<6?"Wiederholung "+k+" von 5":"Langzeitkontrolle")+(vq.free&&!vq.dueAt.has(v)?" · Auffrischen, ohne Zeitplan":"");
-  const nx=()=>{vq.list.shift();vq.show=false;vq.dm.delete(v);vq.t0=Date.now();vSave();render();setTimeout(()=>{const i=document.getElementById("tip");if(i)i.focus()},60)};
+  const nx=()=>{vq.list.shift();vq.show=false;vq.dm.delete(v);vq.t0=Date.now();vSave();kbp().focus();render();const i=document.getElementById("tip");if(i)i.focus();setTimeout(()=>{const j=document.getElementById("tip");if(j)j.focus()},60)};
   const okF=()=>{if(!vq.free||vq.dueAt.has(v)){if(vq.w.has(v)){vq.w.delete(v);if((v.k||0)<1)v.k=1;v.d=addV(1)}else{v.k=(v.k||0)+1;v.d=v.k>=VMAX?"":addV(VINT[v.k])}v.ok=(v.k||0)>=VMAX}vLog(v,true);vq.g++};
   const noF=()=>{if(!vq.free||vq.dueAt.has(v)){v.k=Math.min(v.k||0,1);v.d=today();v.ok=false;vq.w.add(v)}vLog(v,false);vq.m++;vq.next.push(v)};
   const inp=el("input",{id:"tip",placeholder:vfa+" eintippen",style:"font-size:18px"});
@@ -722,7 +723,7 @@ function vTip(m,v){
   btn.onclick=()=>check(false);inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check(false)}};
   m.append(el("div",{class:"card"},el("h2",{},"Runde "+vq.r+" · Karte "+(vq.n-vq.list.length+1)+" von "+vq.n),el("div",{class:"mu"},stg),el("div",{style:"font-size:22px;margin:8px 0"},v.b),inp,res,btn,skipB,
     el("button",{class:"b s",style:"margin-top:30px",onclick:()=>{vq=null;render()}},"Beenden")));
-  setTimeout(()=>inp.focus(),60)}
+  inp.focus();setTimeout(()=>inp.focus(),60)}
 function applyTheme(){const r=document.documentElement;if(theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",theme)}
 const VAPID_PUB="BD-s08TOUAPlLgRdR73PpnJkRF-mP4j0Elr4xdF1f8n3DI3AEbrYcDcGNrx1eRXJPRCenbaEaa3uDdx9BFbzawY";
 const u8=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
