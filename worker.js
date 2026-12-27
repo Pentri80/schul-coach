@@ -66,13 +66,20 @@ async function kidInfo(env, kid, day) {
   const v = await env.DATA.get("d:" + kid), d = v ? JSON.parse(v) : {};
   const due = (d.voc || []).filter(x => (x.k || 0) < 7 && (!x.d || x.d <= day)).length;
   const sec = ((d.vlog || {})[day] || {}).s || 0;
-  return {kid, due, sec};
+  const pd = new Date(day + "T12:00:00Z"); pd.setUTCDate(pd.getUTCDate() - 1);
+  const prev = pd.toISOString().slice(0, 10), fast = [];
+  [[prev, "gestern"], [day, "heute"]].forEach(([k, w]) => { const e = (d.vlog || {})[k]; if (e && e.n >= 30 && e.s / e.n < 3) fast.push(w + " " + e.n + " Karten in " + Math.max(1, Math.round(e.s / 60)) + " Min. (Ø " + (e.s / e.n).toFixed(1).replace(".", ",") + " s)"); });
+  return {kid, due, sec, fast};
 }
 async function pushText(env, u, kids, day) {
   const arr = await Promise.all((u.r === "p" ? kids : [u.n]).map(k => kidInfo(env, k, day)));
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const tot = arr.reduce((n, x) => n + x.due, 0);
-  if (u.r === "p") return {tot, text: arr.filter(x => x.due > 0).map(x => cap(x.kid) + ": " + x.due + " fällig" + (x.sec ? " (" + Math.round(x.sec / 60) + " Min. geübt)" : "")).join(" · ")};
+  if (u.r === "p") {
+    const a = arr.filter(x => x.due > 0).map(x => cap(x.kid) + ": " + x.due + " fällig" + (x.sec ? " (" + Math.round(x.sec / 60) + " Min. geübt)" : "")).join(" · ");
+    const w = arr.filter(x => x.fast.length).map(x => cap(x.kid) + ": " + x.fast.join(", ") + ", vermutlich durchgetippt").join(" · ");
+    return {tot, hint: !!w, text: [a, w ? "Achtung: " + w : ""].filter(Boolean).join("\n")};
+  }
   const x = arr[0];
   return {tot, text: x.due + (x.due === 1 ? " Vokabel" : " Vokabeln") + " fällig" + (x.sec ? " · heute " + Math.round(x.sec / 60) + " Min. geübt" : "") + ". Los geht's!"};
 }
@@ -97,7 +104,7 @@ async function runPush(env) {
     const [h, m] = String(cfg.time || "17:00").split(":").map(Number), t = h * 60 + (m || 0);
     if (min < t || min >= t + 180) continue;
     const r = await pushText(env, u, kids, day);
-    if (!r.tot) continue;
+    if (!r.tot && !r.hint) continue;
     cfg.last = day;
     await env.DATA.put("p:" + u.n, JSON.stringify(cfg));
     await deliver(env, u, cfg, {title: "Schul-Coach", body: r.text, n: r.tot, url: "./"});
