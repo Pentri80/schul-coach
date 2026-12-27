@@ -18,7 +18,8 @@ h1{font-size:28px;font-weight:800;margin:6px 0 2px}h2{font-size:12px;letter-spac
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--br);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{flex:1;border:0;background:none;color:var(--mu);padding:14px 2px;font-size:11.5px;font-weight:600;white-space:nowrap}
 nav button.on{color:var(--ac);font-weight:800}
-input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--br);border-radius:10px;padding:8px 10px;width:100%;box-sizing:border-box;margin:3px 0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+input,select,textarea{font:inherit;font-size:16px!important;color:var(--tx);background:var(--bg);border:1px solid var(--br);border-radius:10px;padding:8px 10px;width:100%;box-sizing:border-box;margin:3px 0}
 button.b{font:inherit;background:var(--ac);color:var(--onac);border:0;border-radius:10px;padding:8px 12px;min-height:38px;font-size:15px;width:100%;margin:6px 0 2px;font-weight:600;cursor:pointer}button.s{background:var(--bg);color:var(--tx);border:1px solid var(--br)}
 .item{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--br)}.item:last-child{border:0}
 .item .t{flex:1}.mu{color:var(--mu);font-size:14px}.wa{color:var(--wa);font-weight:600}.ok{color:var(--ok)}
@@ -607,7 +608,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="17.12.2026 · ax";
+const VER="27.12.2026 · ay";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
