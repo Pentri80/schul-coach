@@ -610,7 +610,7 @@ function vMig(v){if(v.x!==undefined)return;v.x=[];v.g=v.g||"";if(v.fa==="Englisc
 const vXs=v=>(v.x||[]).join(", ");
 const vFull=v=>[v.a].concat(v.x||[]).join(", ")+(v.g?" ("+v.g+")":"")+(v.z?" ("+v.z+")":"");
 const vNew=(u,f,o)=>({id:id(),u:u,fa:f,a:String(o.a).trim(),x:Array.isArray(o.x)?o.x.map(t=>String(t).trim()).filter(Boolean):[],g:/^[mfn]$/.test(o.g)?o.g:"",z:o.z?String(o.z).trim():"",w:!!o.w,b:String(o.b).trim(),ok:false,k:0});
-const VER="27.12.2026 · ba";
+const VER="27.12.2026 · bb";
 const addV=n=>addD(today(),n);
 const VINT=[0,1,3,7,14,30,75],VMAX=7;
 const vDue=v=>(v.k||0)<VMAX&&(!v.d||v.d<=today());
@@ -691,12 +691,13 @@ function vTrain(m){const v=vq.list[0];
   const ed=dr==="ed",fr=ed?v.a:v.b,bk=ed?v.b:v.a,k=v.k||0;
   const n=(v.x||[]).length,t=["Bedeutung"];if(n)t.push(n+(n>1?" weitere Formen":" weitere Form"));if(v.g)t.push("Genus");
   const nx=()=>{vq.list.shift();vq.show=false;vq.dm.delete(v);vq.t0=Date.now();vSave();render()};
-  const wt0=Math.max(0,2000-(Date.now()-(vq.sh0||0))),ring=wt0>0?el("span",{style:"display:inline-flex",innerHTML:'<svg width="24" height="24" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="3.5"/><circle cx="13" cy="13" r="10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="62.83 62.83" transform="rotate(-90 13 13)" style="animation:vtm 2s linear forwards;animation-delay:-'+((2000-wt0)/1000)+'s"/></svg>'}):null;let wt=wt0>0;
-  const gb=el("button",{class:"b",style:"min-height:48px;display:flex;align-items:center;justify-content:center;gap:10px"+(wt?";opacity:.55":""),onclick:()=>{if(wt)return;if(!vq.free||vq.dueAt.has(v)){if(vq.w.has(v)){vq.w.delete(v);if((v.k||0)<1)v.k=1;v.d=addV(1)}else{v.k=(v.k||0)+1;v.d=v.k>=VMAX?"":addV(VINT[v.k])}v.ok=(v.k||0)>=VMAX}vLog(v,true);vq.g++;nx()}},ring||"",n||v.g?"Alles gewusst":"Gewusst");
-  if(wt0>0)setTimeout(()=>{wt=false;gb.style.opacity="";if(ring)ring.remove()},wt0);
+  const wt0=vq.show?0:Math.max(0,2000-(Date.now()-(vq.t0||0))),ring=wt0>0?el("span",{style:"display:inline-flex",innerHTML:'<svg width="24" height="24" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="3.5"/><circle cx="13" cy="13" r="10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="62.83 62.83" transform="rotate(-90 13 13)" style="animation:vtm 2s linear forwards;animation-delay:-'+((2000-wt0)/1000)+'s"/></svg>'}):null;let wt=wt0>0;
+  const gb=el("button",{class:"b",style:"min-height:48px",onclick:()=>{if(!vq.free||vq.dueAt.has(v)){if(vq.w.has(v)){vq.w.delete(v);if((v.k||0)<1)v.k=1;v.d=addV(1)}else{v.k=(v.k||0)+1;v.d=v.k>=VMAX?"":addV(VINT[v.k])}v.ok=(v.k||0)>=VMAX}vLog(v,true);vq.g++;nx()}},n||v.g?"Alles gewusst":"Gewusst");
+  const sb=el("button",{class:"b s",style:"display:flex;align-items:center;justify-content:center;gap:10px"+(wt0>0?";opacity:.55":""),onclick:()=>{if(wt)return;vq.show=true;render()}},ring||"","Lösung zeigen");
+  if(wt0>0)setTimeout(()=>{wt=false;sb.style.opacity="";if(ring)ring.remove()},wt0);
   const stg=(k===0?"Neu · erstes Lernen":k<6?"Wiederholung "+k+" von 5":"Langzeitkontrolle")+(vq.free&&!vq.dueAt.has(v)?" · Auffrischen, ohne Zeitplan":"");
   m.append(el("div",{class:"card"},el("h2",{},"Runde "+vq.r+" · Karte "+(vq.n-vq.list.length+1)+" von "+vq.n),el("div",{class:"mu"},stg),el("div",{style:"font-size:22px;margin:8px 0"},(ed&&v.w?"↳ ":"")+fr),ed&&!vq.show&&t.length>1?el("div",{class:"mu",style:"margin-bottom:6px"},"Zu wissen: "+t.join(" · ")):"",
-    vq.show?el("div",{style:"margin-bottom:6px"},el("div",{style:"font-size:20px"},bk),n?el("div",{class:"inf"},"Formen: "+vXs(v)):"",v.g?el("div",{class:"inf"},"Genus: "+GN[v.g]+" ("+v.g+")"):"",v.z?el("div",{class:"inf"},"Zusatz: "+v.z):""):el("button",{class:"b s",onclick:()=>{vq.show=true;vq.sh0=Date.now();render()}},"Lösung zeigen"),
+    vq.show?el("div",{style:"margin-bottom:6px"},el("div",{style:"font-size:20px"},bk),n?el("div",{class:"inf"},"Formen: "+vXs(v)):"",v.g?el("div",{class:"inf"},"Genus: "+GN[v.g]+" ("+v.g+")"):"",v.z?el("div",{class:"inf"},"Zusatz: "+v.z):""):sb,
     vq.show?el("div",{},gb,el("button",{class:"b s",style:"margin-top:30px",onclick:()=>{if(!vq.free||vq.dueAt.has(v)){v.k=Math.min(v.k||0,1);v.d=today();v.ok=false;vq.w.add(v)}vLog(v,false);vq.m++;vq.next.push(v);nx()}},"Nochmal")):"",
     el("button",{class:"b s",style:"margin-top:36px",onclick:()=>{vq=null;render()}},"Beenden")))}
 function applyTheme(){const r=document.documentElement;if(theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",theme)}
